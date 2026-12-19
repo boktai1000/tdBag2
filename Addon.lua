@@ -308,6 +308,14 @@ function Addon:SetupBankHider()
     BankFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
     BankFrame:SetSize(1, 1)
     self:SetBankPanelShown(false)
+
+    -- WoW Forever: the bag cost display inside the hidden BankPanel still listens to PLAYER_MONEY, and asks BankFrame for
+    -- the bank type. That is nil while the panel isn't flagged as shown, so Blizzard's code threw a Lua error every time the
+    -- player's money changed away from the bank. Nobody can see that display, so it doesn't need its events.
+    local moneyDisplay = ns.BUILD_FOREVER and BankFrame.BankPanel and BankFrame.BankPanel.MoneyDisplay
+    if moneyDisplay then
+        moneyDisplay:UnregisterAllEvents()
+    end
 end
 
 -- WoW Forever: on every right click on a bag item, at the bank or not, Blizzard's click handler passes
