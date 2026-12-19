@@ -144,11 +144,11 @@ function ItemBase:OnShow()
     self:Update()
 end
 
--- @debug@
+--[=[@debug@
 function ItemBase:OnHide()
 end
 
--- @end-debug@
+--@end-debug@]=]
 
 function ItemBase:OnEnter()
     if self:IsCached() then

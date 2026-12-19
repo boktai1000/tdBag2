@@ -292,7 +292,7 @@ L = L or {}
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('esES', function(L)
@@ -578,7 +578,7 @@ L = L or {}
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('frFR', function(L)
@@ -864,7 +864,7 @@ L = L or {}
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('itIT', function(L)
@@ -1150,7 +1150,7 @@ L = L or {}
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('koKR', function(L)
@@ -1326,7 +1326,7 @@ L["Visiting the Mail Box"] = "우편함 방문 시"
 L["Watch Frame"] = "집계 프레임"
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('ptBR', function(L)
@@ -1612,7 +1612,7 @@ L = L or {}
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('ruRU', function(L)
@@ -1828,7 +1828,7 @@ L["Visiting the Mail Box"] = "Посещение почтового ящика"
 --[[ L["Watch Frame"] = "Watch Frame"--]] 
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)
 
 T('zhTW', function(L)
@@ -2004,5 +2004,5 @@ L["Visiting the Mail Box"] = "打開郵箱時"
 L["Watch Frame"] = "物品監控"
 --[[Translation missing --]]
 --[[ L["White"] = "White"--]]
--- @end-locale@
+--@end-locale@]=]
 end)

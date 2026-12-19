@@ -147,10 +147,10 @@ function MenuButton:OnMenuClosed()
     end
 end
 
--- @debug@
+--[=[@debug@
 MenuButton.MENU_OFFSET = {}
 
 function MenuButton:CreateMenu()
     error('not implement')
 end
--- @end-debug@
+--@end-debug@]=]

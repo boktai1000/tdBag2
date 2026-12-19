@@ -133,12 +133,12 @@ ns.RACE_ICON_TCOORDS = ns.BUILD_VANILLA and {
 
 ns.TOKENS = {20560, 20559, 20558}
 
--- @debug@
+--[=[@debug@
 local L = LibStub('AceLocale-3.0'):GetLocale('tdBag2')
--- @end-debug@
---[===[@non-debug@
+--@end-debug@]=]
+--@non-debug@
 local L = LibStub('AceLocale-3.0'):GetLocale('tdBag2', true)
---@end-non-debug@]===]
+--@end-non-debug@
 ns.L = L
 
 local BAG_ID = { --
@@ -493,10 +493,10 @@ ns.PROFILE = {
 
         style = 'Blizzard',
 
-        -- @debug@
+        --[=[@debug@
         colorNormal = {},
         tokens = 1,
-        -- @end-debug@
+        --@end-debug@]=]
     },
 }
 

@@ -1,5 +1,4 @@
-<Ui xsi:schemaLocation="http://www.blizzard.com/wow/ui/
-..\FrameXML\UI.xsd">
+<Ui xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
     <EditBox name="tdBag2SearchBoxTemplate" autoFocus="false" virtual="true">
         <Layers>
             <Layer level="BACKGROUND">
@@ -93,10 +92,10 @@
         </KeyValues>
         <Frames>
             <Button parentKey="TitleFrame" registerForClicks="LeftButtonUp,RightButtonUp" frameLevel="510">
-                <Size x="1" y="18" />
+                <Size x="1" y="18"/>
                 <Anchors>
-                    <Anchor point="TOPLEFT" x="60" y="-2" />
-                    <Anchor point="TOPRIGHT" x="-24" y="-2" />
+                    <Anchor point="TOPLEFT" x="60" y="-2"/>
+                    <Anchor point="TOPRIGHT" x="-24" y="-2"/>
                 </Anchors>
                 <NormalFont style="GameFontNormal"/>
                 <HighlightFont style="GameFontHighlight"/>
@@ -104,7 +103,7 @@
             <Button parentKey="OwnerSelector" registerForClicks="LeftButtonUp,RightButtonUp" frameLevel="520">
                 <Size x="68" y="68"/>
                 <Anchors>
-                    <Anchor point="TOPLEFT" x="-10" y="12" />
+                    <Anchor point="TOPLEFT" x="-10" y="12"/>
                 </Anchors>
                 <HighlightTexture alphaMode="ADD" file="Interface\Minimap\UI-Minimap-ZoomButton-Highlight">
                     <Size x="78" y="78"/>
@@ -121,21 +120,21 @@
             </Button>
             <Frame parentKey="Inset" useParentLevel="true" inherits="InsetFrameTemplate">
                 <Anchors>
-                    <Anchor point="TOPLEFT" x="4" y="-60" />
-                    <Anchor point="BOTTOMRIGHT" x="-6" y="4" />
+                    <Anchor point="TOPLEFT" x="4" y="-60"/>
+                    <Anchor point="BOTTOMRIGHT" x="-6" y="4"/>
                 </Anchors>
             </Frame>
             <Frame parentKey="Container">
                 <Size x="1" y="1"/>
                 <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.Inset" relativePoint="TOPLEFT" x="8" y="-8" />
+                    <Anchor point="TOPLEFT" relativeKey="$parent.Inset" relativePoint="TOPLEFT" x="8" y="-8"/>
                 </Anchors>
             </Frame>
             <EditBox parentKey="SearchBox" inherits="tdBag2SearchBoxTemplate">
                 <Size y="28"/>
                 <Anchors>
-                    <Anchor point="LEFT" relativePoint="TOPLEFT" x="74" y="-42" />
-                    <Anchor point="RIGHT" relativePoint="TOPRIGHT" x="-15" y="-42" />
+                    <Anchor point="LEFT" relativePoint="TOPLEFT" x="74" y="-42"/>
+                    <Anchor point="RIGHT" relativePoint="TOPRIGHT" x="-15" y="-42"/>
                 </Anchors>
             </EditBox>
         </Frames>
@@ -178,42 +177,42 @@
             <Frame parentKey="BagFrame" hidden="true">
                 <Size x="1" y="26"/>
                 <Anchors>
-                    <Anchor point="TOPLEFT" x="64" y="-29" />
+                    <Anchor point="TOPLEFT" x="64" y="-29"/>
                 </Anchors>
             </Frame>
             <Frame parentKey="PluginFrame" hidden="true">
-                <Size x="1" y="24" />
+                <Size x="1" y="24"/>
                 <Anchors>
-                    <Anchor point="TOPRIGHT" x="-15" y="-31" />
+                    <Anchor point="TOPRIGHT" x="-15" y="-31"/>
                 </Anchors>
             </Frame>
             <Button parentKey="MoneyFrame">
-                <Size x="160" y="24" />
+                <Size x="160" y="24"/>
                 <Anchors>
-                    <Anchor point="BOTTOMRIGHT" x="-5" y="2" />
+                    <Anchor point="BOTTOMRIGHT" x="-5" y="2"/>
                 </Anchors>
                 <Layers>
                     <Layer level="BACKGROUND">
                         <Texture parentKey="BgLeft" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
-                            <Size x="12" />
+                            <Size x="12"/>
                             <Anchors>
-                                <Anchor point="TOPLEFT" x="1" y="-1" />
-                                <Anchor point="BOTTOMLEFT" x="0" y="2" />
+                                <Anchor point="TOPLEFT" x="1" y="-1"/>
+                                <Anchor point="BOTTOMLEFT" x="0" y="2"/>
                             </Anchors>
                             <TexCoords left="0" right="0.09375" top="0" bottom="0.625"/>
                         </Texture>
                         <Texture parentKey="BgRight" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
-                            <Size x="12" />
+                            <Size x="12"/>
                             <Anchors>
-                                <Anchor point="TOPRIGHT" x="0" y="-1" />
-                                <Anchor point="BOTTOMRIGHT" x="0" y="2" />
+                                <Anchor point="TOPRIGHT" x="0" y="-1"/>
+                                <Anchor point="BOTTOMRIGHT" x="0" y="2"/>
                             </Anchors>
                             <TexCoords left="0.90625" right="1" top="0" bottom="0.625"/>
                         </Texture>
                         <Texture parentKey="BgMiddle" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
                             <Anchors>
-                                <Anchor point="TOPLEFT" relativeKey="$parent.BgLeft" relativePoint="TOPRIGHT" />
-                                <Anchor point="BOTTOMRIGHT" relativeKey="$parent.BgRight" relativePoint="BOTTOMLEFT" />
+                                <Anchor point="TOPLEFT" relativeKey="$parent.BgLeft" relativePoint="TOPRIGHT"/>
+                                <Anchor point="BOTTOMRIGHT" relativeKey="$parent.BgRight" relativePoint="BOTTOMLEFT"/>
                             </Anchors>
                             <TexCoords left="0.125" right="0.875" top="0" bottom="0.625"/>
                         </Texture>
@@ -225,33 +224,33 @@
             </Button>
             <Button parentKey="TokenFrame" hidden="true" registerForClicks="LeftButtonUp,RightButtonUp">
                 <Anchors>
-                    <Anchor point="BOTTOMLEFT" x="5" y="2" />
-                    <Anchor point="TOPRIGHT" relativeKey="$parent.MoneyFrame" relativePoint="TOPLEFT" x="-3" y="0" />
+                    <Anchor point="BOTTOMLEFT" x="5" y="2"/>
+                    <Anchor point="TOPRIGHT" relativeKey="$parent.MoneyFrame" relativePoint="TOPLEFT" x="-3" y="0"/>
                 </Anchors>
                 <Layers>
                     <Layer level="BACKGROUND">
                         <Texture parentKey="BgLeft" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
-                            <Size x="12" />
+                            <Size x="12"/>
                             <Anchors>
-                                <Anchor point="TOPLEFT" x="1" y="-1" />
-                                <Anchor point="BOTTOMLEFT" x="0" y="2" />
+                                <Anchor point="TOPLEFT" x="1" y="-1"/>
+                                <Anchor point="BOTTOMLEFT" x="0" y="2"/>
                             </Anchors>
                             <TexCoords left="0" right="0.09375" top="0" bottom="0.625"/>
                             <Color r="0" g="1" b="0"/>
                         </Texture>
                         <Texture parentKey="BgRight" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
-                            <Size x="12" />
+                            <Size x="12"/>
                             <Anchors>
-                                <Anchor point="TOPRIGHT" x="0" y="-1" />
-                                <Anchor point="BOTTOMRIGHT" x="0" y="2" />
+                                <Anchor point="TOPRIGHT" x="0" y="-1"/>
+                                <Anchor point="BOTTOMRIGHT" x="0" y="2"/>
                             </Anchors>
                             <TexCoords left="0.90625" right="1" top="0" bottom="0.625"/>
                             <Color r="0" g="1" b="0"/>
                         </Texture>
                         <Texture parentKey="BgMiddle" file="Interface\MoneyFrame\UI-MoneyFrame-Border">
                             <Anchors>
-                                <Anchor point="TOPLEFT" relativeKey="$parent.BgLeft" relativePoint="TOPRIGHT" />
-                                <Anchor point="BOTTOMRIGHT" relativeKey="$parent.BgRight" relativePoint="BOTTOMLEFT" />
+                                <Anchor point="TOPLEFT" relativeKey="$parent.BgLeft" relativePoint="TOPRIGHT"/>
+                                <Anchor point="BOTTOMRIGHT" relativeKey="$parent.BgRight" relativePoint="BOTTOMLEFT"/>
                             </Anchors>
                             <TexCoords left="0.125" right="0.875" top="0" bottom="0.625"/>
                             <Color r="0" g="1" b="0"/>
@@ -268,18 +267,18 @@
     </Frame>
 
     <Frame name="tdBag2TokenTemplate" virtual="true">
-        <Size x="1" y="14" />
+        <Size x="1" y="14"/>
         <Layers>
             <Layer level="ARTWORK">
                 <Texture parentKey="Icon">
-                    <Size x="14" y="14" />
+                    <Size x="14" y="14"/>
                     <Anchors>
-                        <Anchor point="RIGHT" x="-4" y="0" />
+                        <Anchor point="RIGHT" x="-4" y="0"/>
                     </Anchors>
                 </Texture>
                 <FontString parentKey="Count" inherits="NumberFontNormalRight">
                     <Anchors>
-                        <Anchor point="RIGHT" relativeKey="$parent.Icon" relativePoint="LEFT" />
+                        <Anchor point="RIGHT" relativeKey="$parent.Icon" relativePoint="LEFT"/>
                     </Anchors>
                 </FontString>
             </Layer>
@@ -295,23 +294,23 @@
     </Button>
 
     <Button name="tdBag2BagTemplate" inherits="tdBag2BaseBagTemplate" virtual="true">
-        <Size x="26" y="26" />
+        <Size x="26" y="26"/>
         <Layers>
             <Layer level="BACKGROUND">
-                <Texture parentKey="Icon" />
+                <Texture parentKey="Icon"/>
             </Layer>
             <Layer level="OVERLAY">
                 <FontString parentKey="Count" inherits="NumberFontNormalRight">
                     <Anchors>
-                        <Anchor point="BOTTOMRIGHT" x="-1" y="1" />
+                        <Anchor point="BOTTOMRIGHT" x="-1" y="1"/>
                     </Anchors>
                 </FontString>
             </Layer>
         </Layers>
         <NormalTexture file="Interface\Buttons\UI-Quickslot2">
-            <Size x="46" y="46" />
+            <Size x="46" y="46"/>
             <Anchors>
-                <Anchor point="CENTER" x="0" y="-1" />
+                <Anchor point="CENTER" x="0" y="-1"/>
             </Anchors>
         </NormalTexture>
         <PushedTexture file="Interface\Buttons\UI-Quickslot-Depress"/>
@@ -319,23 +318,23 @@
     </Button>
 
     <Button name="tdBag2KeyringTemplate" inherits="tdBag2BaseBagTemplate" virtual="true">
-        <Size x="12" y="26" />
+        <Size x="12" y="26"/>
         <NormalTexture file="Interface\Buttons\UI-Button-KeyRing">
-            <Size x="14" y="29" />
+            <Size x="14" y="29"/>
             <Anchors>
                 <Anchor point="CENTER" x="0" y="-1"/>
             </Anchors>
             <TexCoords left="0" right="0.5625" top="0" bottom="0.609375"/>
         </NormalTexture>
         <HighlightTexture file="Interface\Buttons\UI-Button-KeyRing-Highlight" alphaMode="ADD">
-            <Size x="14" y="29" />
+            <Size x="14" y="29"/>
             <Anchors>
                 <Anchor point="CENTER" x="0" y="-1"/>
             </Anchors>
             <TexCoords left="0" right="0.5625" top="0" bottom="0.609375"/>
         </HighlightTexture>
         <PushedTexture file="Interface\Buttons\UI-Button-KeyRing-Down">
-            <Size x="14" y="29" />
+            <Size x="14" y="29"/>
             <Anchors>
                 <Anchor point="CENTER" x="0" y="-1"/>
             </Anchors>
@@ -344,20 +343,20 @@
     </Button>
 
     <CheckButton name="tdBag2ToggleButtonTemplate" virtual="true">
-        <Size x="24" y="24" />
+        <Size x="24" y="24"/>
         <Layers>
             <Layer level="BACKGROUND">
                 <Texture parentKey="bg">
-                    <Size x="22" y="22" />
+                    <Size x="22" y="22"/>
                     <Anchors>
                         <Anchor point="CENTER" x="0" y="0"/>
                     </Anchors>
-                    <Color r="0.1" g="0.1" b="0.1" />
+                    <Color r="0.1" g="0.1" b="0.1"/>
                 </Texture>
             </Layer>
             <Layer level="BACKGROUND" textureSubLevel="1">
                 <Texture parentKey="texture">
-                    <Size x="22" y="22" />
+                    <Size x="22" y="22"/>
                     <Anchors>
                         <Anchor point="CENTER" x="0" y="0"/>
                     </Anchors>
@@ -375,15 +374,15 @@
             </Layer>
         </Layers>
         <NormalTexture atlas="worldquest-tracker-ring">
-            <Size x="33" y="33" />
+            <Size x="33" y="33"/>
             <Anchors>
-                <Anchor point="CENTER" x="0" y="0" />
+                <Anchor point="CENTER" x="0" y="0"/>
             </Anchors>
         </NormalTexture>
         <HighlightTexture atlas="worldquest-tracker-ring-selected" alphaMode="ADD" alpha="0.4">
-            <Size x="33" y="33" />
+            <Size x="33" y="33"/>
             <Anchors>
-                <Anchor point="CENTER" x="0" y="0" />
+                <Anchor point="CENTER" x="0" y="0"/>
             </Anchors>
         </HighlightTexture>
         <Scripts>
@@ -397,29 +396,29 @@
     </CheckButton>
 
     <Frame name="tdBag2ContainerTitleTemplate" virtual="true">
-        <Size y="20" />
+        <Size y="20"/>
         <Layers>
             <Layer level="ARTWORK">
                 <FontString parentKey="Text" inherits="GameFontNormalSmallLeft">
                     <Anchors>
-                        <Anchor point="CENTER" />
+                        <Anchor point="CENTER"/>
                     </Anchors>
                 </FontString>
                 <Texture file="Interface\Tooltips\UI-Tooltip-Border">
-                    <Size y="8" />
+                    <Size y="8"/>
                     <Anchors>
-                        <Anchor point="LEFT" />
-                        <Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="-5" y="0" />
+                        <Anchor point="LEFT"/>
+                        <Anchor point="RIGHT" relativeKey="$parent.Text" relativePoint="LEFT" x="-5" y="0"/>
                     </Anchors>
-                    <TexCoords left="0.81" right="0.94" top="0.5" bottom="1" />
+                    <TexCoords left="0.81" right="0.94" top="0.5" bottom="1"/>
                 </Texture>
                 <Texture file="Interface\Tooltips\UI-Tooltip-Border">
-                    <Size y="8" />
+                    <Size y="8"/>
                     <Anchors>
-                        <Anchor point="RIGHT" />
-                        <Anchor point="LEFT" relativeKey="$parent.Text" relativePoint="RIGHT" x="5" y="0" />
+                        <Anchor point="RIGHT"/>
+                        <Anchor point="LEFT" relativeKey="$parent.Text" relativePoint="RIGHT" x="5" y="0"/>
                     </Anchors>
-                    <TexCoords left="0.81" right="0.94" top="0.5" bottom="1" />
+                    <TexCoords left="0.81" right="0.94" top="0.5" bottom="1"/>
                 </Texture>
             </Layer>
         </Layers>
@@ -440,7 +439,7 @@
         <Frames>
             <Frame inherits="LoadingSpinnerTemplate">
                 <Anchors>
-                    <Anchor point="CENTER" />
+                    <Anchor point="CENTER"/>
                 </Anchors>
                 <Scripts>
                     <OnShow>
@@ -483,34 +482,34 @@
         <Frames>
             <Button parentKey="Toggle1" parentArray="toggles" inherits="tdBag2EquipBagToggleFrameTemplate">
                 <Anchors>
-                    <Anchor point="BOTTOMLEFT" relativePoint="BOTTOM" x="-96" y="24" />
+                    <Anchor point="BOTTOMLEFT" relativePoint="BOTTOM" x="-96" y="24"/>
                 </Anchors>
             </Button>
             <Button parentKey="Toggle2" parentArray="toggles" inherits="tdBag2EquipBagToggleFrameTemplate">
                 <Anchors>
-                    <Anchor point="LEFT" relativeKey="$parent.Toggle1" relativePoint="RIGHT" />
+                    <Anchor point="LEFT" relativeKey="$parent.Toggle1" relativePoint="RIGHT"/>
                 </Anchors>
             </Button>
             <Button parentKey="Toggle3" parentArray="toggles" inherits="tdBag2EquipBagToggleFrameTemplate">
                 <Anchors>
-                    <Anchor point="LEFT" relativeKey="$parent.Toggle2" relativePoint="RIGHT" />
+                    <Anchor point="LEFT" relativeKey="$parent.Toggle2" relativePoint="RIGHT"/>
                 </Anchors>
             </Button>
             <Button parentKey="Toggle4" parentArray="toggles" inherits="tdBag2EquipBagToggleFrameTemplate">
                 <Anchors>
-                    <Anchor point="LEFT" relativeKey="$parent.Toggle3" relativePoint="RIGHT" />
+                    <Anchor point="LEFT" relativeKey="$parent.Toggle3" relativePoint="RIGHT"/>
                 </Anchors>
             </Button>
             <PlayerModel parentKey="Model" inherits="ModelWithControlsTemplate">
                 <Anchors>
-                    <Anchor point="TOPLEFT" />
-                    <Anchor point="BOTTOMRIGHT" x="0" y="60" />
+                    <Anchor point="TOPLEFT"/>
+                    <Anchor point="BOTTOMRIGHT" x="0" y="60"/>
                 </Anchors>
             </PlayerModel>
             <Frame parentKey="NoModel">
                 <Anchors>
-                    <Anchor point="TOPLEFT" />
-                    <Anchor point="BOTTOMRIGHT" x="0" y="60" />
+                    <Anchor point="TOPLEFT"/>
+                    <Anchor point="BOTTOMRIGHT" x="0" y="60"/>
                 </Anchors>
                 <Layers>
                     <Layer level="ARTWORK">

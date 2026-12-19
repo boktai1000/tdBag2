@@ -144,9 +144,9 @@ L["Visiting the Guild Bank"] = true
 L["Visiting the Mail Box"] = true
 L["Watch Frame"] = true
 L["White"] = true
--- @end-locale@
+--@end-locale@]=]
 
--- @debug@
+--[[@debug@
 -- @import:language=enUS@
 
 L.TITLE_BAG = '%s\'s Inventory'
@@ -310,4 +310,4 @@ L['Leaving the Guild Bank'] = true
 L['Visiting the Guild Bank'] = true
 -- @locale-fill@
 -- @end-import@
--- @end-debug@
+--@end-debug@]]
