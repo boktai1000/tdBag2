@@ -1,0 +1,104 @@
+name: Import build
+
+# Upload a build zip to the top of the forever branch (the three folders tdBag2,
+# tdBag2_ItemInfo and tdBag2_ZanzaCoin, as they sit in AddOns). This unpacks it
+# into the repository, commits the changes and removes the zip again.
+on:
+  push:
+    branches:
+      - forever
+    paths:
+      - '*.zip'
+
+permissions:
+  contents: write
+
+concurrency: import-build
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    env:
+      MESSAGE: ${{ github.event.head_commit.message }}
+      GIT_AUTHOR_NAME: ${{ github.event.head_commit.author.name }}
+      GIT_AUTHOR_EMAIL: ${{ github.event.head_commit.author.email }}
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      STOCK_URL: https://github.com/DengSir/tdBag2/releases/download/v2.3.19/tdBag2-2.3.19.zip
+      STOCK_SHA256: d951849d4f7e67a372715a7c5f325070a5c7efb25945bcdc26c0a093435b82da
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Unpack the build into the repository
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          fail() { echo "::error::$1"; exit 1; }
+
+          # The zip from the latest upload. Older ones left behind by a failed
+          # import are removed along the way.
+          zip=$(git log -1 --format= --name-only --diff-filter=AM -- ':(glob)*.zip' | head -n 1)
+          [ -n "$zip" ] && [ -f "$zip" ] || { echo "No zip to import"; exit 0; }
+
+          # unpack <zip> <folder>; exit code 1 from unzip is only a warning
+          unpack() { unzip -q "$1" -d "$2" || [ $? -eq 1 ] || fail "Could not unpack $1"; }
+
+          # use_build <folder>: make the repository match the build inside that folder
+          use_build() {
+            local toc from name
+            toc=$(find "$1" -path '*/tdBag2/tdBag2.toc' -print -quit)
+            [ -n "$toc" ] || fail "No tdBag2 folder with a tdBag2.toc in the zip."
+            from=$(dirname "$(dirname "$toc")")
+            for name in tdBag2_ItemInfo tdBag2_ZanzaCoin; do
+              [ -f "$from/$name/$name.toc" ] || fail "The zip has no $name folder next to tdBag2."
+            done
+            # These belong to the repository, not to the build
+            rm -rf "$from"/tdBag2/.[!.]* "$from"/tdBag2/README.md "$from"/tdBag2/CHANGELOG.md
+
+            git rm -r -q --cached --ignore-unmatch Base Cache Core Libs Localization Plugins Resource UI .gitmodules
+            rm -rf Base Cache Core Libs Localization Plugins Resource UI .gitmodules ./*.lua ./*.xml ./*.toc
+            mkdir -p Plugins
+            cp -r "$from/tdBag2/." .
+            cp -r "$from/tdBag2_ItemInfo" Plugins/ItemInfo
+            cp -r "$from/tdBag2_ZanzaCoin" Plugins/ZanzaCoin
+            git -c core.autocrlf=input -c core.safecrlf=false add -A
+          }
+
+          mv "$zip" "$work/build.zip"
+          rm -f ./*.zip
+          unpack "$work/build.zip" "$work/build"
+
+          # First import only: start from the official release, so that the next
+          # commit shows exactly what is different in your build.
+          if [ -f .gitmodules ]; then
+            curl -fsSL -o "$work/stock.zip" "$STOCK_URL"
+            echo "$STOCK_SHA256  $work/stock.zip" | sha256sum -c -
+            unpack "$work/stock.zip" "$work/stock"
+            use_build "$work/stock"
+            git commit -q -m "Unpack the official 2.3.19 release"
+          fi
+
+          use_build "$work/build"
+          if git diff --cached --quiet; then
+            fail "This zip is the official 2.3.19, not the Forever build. Nothing was changed."
+          fi
+          case "$MESSAGE" in
+            ""|"Add files via upload"*) MESSAGE="Import $zip" ;;
+          esac
+          git commit -q -m "$MESSAGE"
+          git push origin HEAD:forever
+
+          interface=$(grep -h '^## Interface' ./*.toc | tr -d '\r')
+          echo "$interface" | grep -q '\b16[0-9][0-9][0-9]\b' \
+            || echo "::warning::No Forever version (16xxx) in the TOC. Is this the Forever build?"
+          {
+            echo "### Imported $zip"
+            echo '```'
+            echo "$interface"
+            [ -f Core/TaintCheck.lua ] && echo "Taint fix: yes" || echo "Taint fix: no"
+            git show --stat=120 --format= HEAD
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

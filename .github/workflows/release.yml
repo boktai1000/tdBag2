@@ -1,0 +1,69 @@
+name: Release
+
+# Actions > Release > Run workflow. Publishes tdBag2-<version>.zip.
+# Digits and dots only (2.3.19.1): tdBag2 reads its version as a number,
+# and any letter in it turns that number into 0.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, digits and dots only. First one: 2.3.19.1'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the version
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] \
+            || fail "'$VERSION' is not a usable version. Use digits and dots only, like 2.3.19.1."
+          [ ! -f .gitmodules ] || fail "No build imported yet. Upload your build zip first."
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            fail "Release $VERSION already exists. Use the next number."
+          fi
+
+      - name: Build the zip
+        run: |
+          mkdir -p build/tdBag2
+          git archive HEAD | tar -x -C build/tdBag2
+          mv build/tdBag2/Plugins/ItemInfo build/tdBag2_ItemInfo
+          mv build/tdBag2/Plugins/ZanzaCoin build/tdBag2_ZanzaCoin
+
+          # Files that belong to the repository, not to the addon
+          cd build/tdBag2
+          rm -rf Plugins .[!.]* README.md CHANGELOG.md libs.json package.json package-lock.json
+          cd ..
+
+          sed -i "s/^## Version:.*/## Version: $VERSION/" */*.toc
+          interface=$(grep -h '^## Interface' tdBag2/*.toc | grep -o '\b16[0-9][0-9][0-9]\b' | sort -n | tail -n 1)
+          if [ -z "$interface" ]; then
+            echo "::error::tdBag2.toc has no Forever interface version (16xxx)"
+            exit 1
+          fi
+
+          zip -q -r -X "../tdBag2-$VERSION.zip" tdBag2 tdBag2_ItemInfo tdBag2_ZanzaCoin
+          cd ..
+
+          # Addon managers such as instawow read this to find the right zip
+          echo "{\"releases\":[{\"filename\":\"tdBag2-$VERSION.zip\",\"nolib\":false,\"metadata\":[{\"flavor\":\"forever\",\"interface\":$interface}]}]}" > release.json
+          cat release.json
+
+      - name: Publish the release
+        run: |
+          gh release create "$VERSION" "tdBag2-$VERSION.zip" release.json \
+            --target "$GITHUB_SHA" \
+            --title "tdBag2 $VERSION (WoW Forever)" \
+            --notes "$(git log -1 --format=%B)"
