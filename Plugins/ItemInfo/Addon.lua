@@ -101,8 +101,9 @@ local function CanShowInfo(item)
         return true
     end
 
+    -- nil until the game has loaded the item's data. The bag updates the item again on GET_ITEM_INFO_RECEIVED.
     local _, _, quality, _, _, _, _, _, _, _, _, classId = GetItemInfo(item.info.id)
-    if quality >= EPIC and classId == MISC then
+    if quality and quality >= EPIC and classId == MISC then
         return true
     end
     return false
