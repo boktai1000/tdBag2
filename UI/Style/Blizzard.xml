@@ -1,5 +1,9 @@
 <Ui xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
     <EditBox name="tdBag2SearchBoxTemplate" autoFocus="false" virtual="true">
+        <KeyValues>
+            <!-- WoW Forever: SearchBoxTemplate_OnLoad takes the hint text from here -->
+            <KeyValue key="instructionText" value="SEARCH" type="global"/>
+        </KeyValues>
         <Layers>
             <Layer level="BACKGROUND">
                 <Texture parentKey="Left" file="interface/common/commonsearch">
