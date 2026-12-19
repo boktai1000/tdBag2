@@ -5,7 +5,9 @@
 --luacheck: ignore 122
 --
 ---- WOW
-local CursorCanGoInSlot = CursorCanGoInSlot
+local C = LibStub('C_Everywhere')
+
+local CursorCanGoInSlot = CursorCanGoInSlot or (C_PaperDollInfo and C_PaperDollInfo.CursorCanGoInSlot) or function() end
 local CursorHasItem = CursorHasItem
 local IsInventoryItemLocked = IsInventoryItemLocked
 local PickupBagFromSlot = PickupBagFromSlot
@@ -21,7 +23,6 @@ local SetTooltipMoney = SetTooltipMoney
 local StaticPopup_Show = StaticPopup_Show
 
 ---- UI
-local GameTooltip = GameTooltip
 local BankFrame = BankFrame
 
 ---- G
@@ -34,6 +35,7 @@ local KEYRING = KEYRING
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 local Addon = ns.Addon
 local Cache = ns.Cache
@@ -99,11 +101,18 @@ function Bag:OnClick(button)
         ns.PlayToggleSound(not self:IsHidden())
     else
         if self:IsPurchasable() then
-            BankFrame.nextSlotCost = self.info.cost
-            StaticPopup_Show('CONFIRM_BUY_BANK_SLOT')
-            BankFrame.nextSlotCost = nil
+            if ns.BUILD_FOREVER then
+                StaticPopup_Show('CONFIRM_BUY_BANK_TAB', nil, nil, {bankType = ns.BANK_TYPE})
+            else
+                BankFrame.nextSlotCost = self.info.cost
+                StaticPopup_Show('CONFIRM_BUY_BANK_SLOT')
+                BankFrame.nextSlotCost = nil
+            end
         elseif CursorHasItem() and not self.info.cached then
-            if self:IsBackpack() then
+            if self.info.bankTab then
+                -- Forever: drop the bag into the bank bag slot (same call Blizzard's bank frame uses)
+                C.Container.PickupContainerItem(ns.BANK_BAG_LOCATION, self.info.bankTab)
+            elseif self:IsBackpack() then
                 PutItemInBackpack()
             elseif self:IsKeyring() then
                 PutKeyInKeyRing()
@@ -117,7 +126,11 @@ end
 function Bag:OnDragStart()
     if self:IsCustomBag() and not self.info.cached then
         PlaySound(862) -- SOUNDKIT.IG_BACKPACK_OPEN
-        PickupBagFromSlot(self.info.slot)
+        if self.info.bankTab then
+            C.Container.PickupContainerItem(ns.BANK_BAG_LOCATION, self.info.bankTab)
+        else
+            PickupBagFromSlot(self.info.slot)
+        end
     end
 end
 
@@ -181,7 +194,14 @@ end
 
 function Bag:UpdateCursor()
     if self:IsCustomBag() then
-        if not self.info.cached and CursorCanGoInSlot(self.info.slot) then
+        if self.info.bankTab then
+            -- Forever bank bag slots have no inventory slot to ask CursorCanGoInSlot about
+            if not self.info.cached and self.info.owned and CursorHasItem() then
+                self:LockHighlight()
+            else
+                self:UnlockHighlight()
+            end
+        elseif not self.info.cached and CursorCanGoInSlot(self.info.slot) then
             self:LockHighlight()
         else
             self:UnlockHighlight()
@@ -211,6 +231,8 @@ function Bag:UpdateTooltip()
         GameTooltip:SetText(KEYRING, 1, 1, 1)
     elseif self.info.link and self.info.cached then
         GameTooltip:SetHyperlink(self.info.link)
+    elseif self.info.link and self.info.bankTab then
+        GameTooltip:SetBagItem(ns.BANK_BAG_LOCATION, self.info.bankTab)
     elseif self.info.link then
         GameTooltip:SetInventoryItem('player', self.info.slot)
     elseif self:IsBankBag() then
@@ -234,6 +256,13 @@ function Bag:UpdateTooltip()
 end
 
 function Bag:IsLocked()
+    if self.info.bankTab then
+        if self.info.cached then
+            return false
+        end
+        local info = C.Container.GetContainerItemInfo(ns.BANK_BAG_LOCATION, self.info.bankTab)
+        return info and info.isLocked or false
+    end
     if self.info.cached or not self.info.slot then
         return false
     end

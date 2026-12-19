@@ -91,7 +91,37 @@ function Tooltip:OnGuildBankUpdate()
     self.Cacher:RemoveCache(ns.GetCurrentGuildOwner())
 end
 
+-- Mainline code family (WoW Forever): tooltips are built from tooltip data, hooking SetBagItem & co and asking the
+-- tooltip for its item afterwards is not reliable anymore. Post call handler instead, it fires for every item tooltip.
+function Tooltip:SetupTooltipData()
+    if self.tooltipDataHooked then
+        return
+    end
+    self.tooltipDataHooked = true
+
+    local allowed = {
+        [GameTooltip] = true,
+        [ItemRefTooltip] = true,
+        [ns.GameTooltip] = true,
+        [_G.ShoppingTooltip1] = true,
+        [_G.ShoppingTooltip2] = true,
+    }
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
+        if not ns.Addon.db.profile.tipCount or not allowed[tip] or not data then
+            return
+        end
+        local id = data.id
+        if not id or (issecretvalue and issecretvalue(id)) then
+            return
+        end
+        self:OnItem(tip, 'item:' .. id)
+    end)
+end
+
 function Tooltip:Update()
+    if ns.BUILD_FOREVER and TooltipDataProcessor and Enum.TooltipDataType then
+        return self:SetupTooltipData()
+    end
     if ns.Addon.db.profile.tipCount then
         self:HookTip(GameTooltip)
         self:HookTip(ItemRefTooltip)
@@ -175,7 +205,7 @@ function Tooltip:FormatName(info)
     if info.guild then
         return Ambiguate(info.name:sub(2), 'none')
     else
-        return Ambiguate(info.name, 'none')
+        return ns.GetDisplayName(info.name)
     end
 end
 

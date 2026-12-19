@@ -319,6 +319,9 @@ local methods = {
 		local num = AceGUI:GetNextWidgetNum("TreeGroupButton")
 		local button = CreateFrame("Button", ("AceGUI30TreeButton%d"):format(num), self.treeframe, "OptionsListButtonTemplate")
 		button.obj = self
+		-- WoW Forever's (deprecated) OptionsListButtonTemplate names its children Toggle / Text
+		button.toggle = button.toggle or button.Toggle
+		button.text = button.text or button.Text
 
 		local icon = button:CreateTexture(nil, "OVERLAY")
 		icon:SetWidth(14)

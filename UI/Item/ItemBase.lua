@@ -7,8 +7,11 @@
 local _G = _G
 local select = select
 local next = next
+local pairs = pairs
+local rawget = rawget
 local time = time
 local floor = math.floor
+local tinsert = table.insert
 local format = string.format
 local securecall = securecall
 
@@ -26,18 +29,18 @@ local SetItemButtonDesaturated = SetItemButtonDesaturated
 local SetItemButtonTexture = SetItemButtonTexture
 
 ---- UI
-local GameTooltip = GameTooltip
 local UIParent = UIParent
 
 ---- G
 local LE_ITEM_CLASS_QUESTITEM = Enum.ItemClass.Questitem
-local LE_ITEM_QUALITY_COMMON = LE_ITEM_QUALITY_COMMON
+local LE_ITEM_QUALITY_COMMON = LE_ITEM_QUALITY_COMMON or Enum.ItemQuality.Common
 local TEXTURE_ITEM_QUEST_BANG = TEXTURE_ITEM_QUEST_BANG
 local ITEM_QUALITY_COLORS = ITEM_QUALITY_COLORS
 local GRAY_FONT_COLOR = GRAY_FONT_COLOR
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local Addon = ns.Addon
 local Cache = ns.Cache
 local Search = ns.Search
@@ -55,8 +58,69 @@ ItemBase.pool = {}
 ItemBase.pluginPendings = {}
 ItemBase.GenerateName = ns.NameGenerator('tdBag2ItemBase')
 
+-- methods that Blizzard's item button mixins (ContainerFrameItemButtonMixin & co) define as well
+local SHADOWED_BY_MIXIN = {'OnEnter', 'OnLeave', 'OnShow', 'OnHide', 'UpdateCooldown'}
+-- ... and the ones of those that stay ours on a button with NATIVE_HOVER: Blizzard's OnEnter/OnLeave/OnHide keep running
+local OURS_ON_NATIVE = {OnShow = true, UpdateCooldown = true}
+-- our event bus uses the names of real widget methods (see Events:Embed). Blizzard's OnHide calls UnregisterEvent() on the
+-- button, so these must stay the game's own there. UI.Item doesn't use the event bus.
+local NEVER_ON_NATIVE = {RegisterEvent = true, UnregisterEvent = true, UnregisterAllEvents = true}
+
+-- WoW Forever: the tooltip, cursor and stack split of an item in the bags is drawn by Blizzard's own handlers, not by
+-- ours. Calling ContainerFrameItemButtonMixin.OnEnter() from our script made all of it run under our taint; the game then
+-- refused to use that item in combat (UseContainerItem() is protected). Classes that set this (UI.Item) only add to
+-- Blizzard's handlers with HookScript, whose functions run after the original and cannot taint it.
+ItemBase.NATIVE_HOVER = false
+
+-- WoW Forever: LibClass's Bind() gives the button our metatable, so every widget method that Blizzard's own handlers
+-- call on it (self:GetID(), self:GetParent(), self:GetRight(), ...) is looked up through tables we wrote. That alone
+-- taints Blizzard's click handler, and the game then refuses C_Container.UseContainerItem(): "tdBag2 blocked from using
+-- UseContainerItem()" in combat, "forbidden" for an item that is equipped. Classes with NATIVE_HOVER are bound by this
+-- instead: our methods are copied onto the button, which keeps Blizzard's metatable, and the fields that Blizzard's
+-- mixins put on the button stay Blizzard's (but OURS_ON_NATIVE). Use it on the class: Item:BindNative(button).
+function ItemBase:BindNative(object)
+    local chain = {}
+    local class = self
+    while class do
+        tinsert(chain, 1, class)
+        class = class:GetSuper()
+    end
+
+    -- chain[1] is LibClass's base widget class, a frame of Blizzard's: its fields are widget and mixin ones, not ours
+    local methods = {}
+    for i = 2, #chain do
+        for k, v in pairs(chain[i]) do
+            if k ~= 'Constructor' and k ~= 'Inherit' then
+                methods[k] = v
+            end
+        end
+    end
+    for k, v in pairs(methods) do
+        if not NEVER_ON_NATIVE[k] and (rawget(object, k) == nil or OURS_ON_NATIVE[k]) then
+            object[k] = v
+        end
+    end
+
+    local parent = object:GetParent()
+    for i = 1, #chain do
+        local ctor = rawget(chain[i], 'Constructor')
+        if type(ctor) == 'function' then
+            ctor(object, parent)
+        end
+    end
+    return object
+end
+
 function ItemBase:Constructor()
     self:Hide()
+
+    if ns.BUILD_FOREVER and not self.NATIVE_HOVER then
+        for _, key in ipairs(SHADOWED_BY_MIXIN) do
+            if rawget(self, key) ~= nil then
+                self[key] = nil
+            end
+        end
+    end
 
     local name = self:GetName()
     self.QuestBorder = _G[name .. 'IconQuestTexture'] or self.IconOverlay
@@ -91,11 +155,16 @@ function ItemBase:Constructor()
         self.JunkIcon:SetDrawLayer('ARTWORK', 1)
     end
 
-    self.UpdateTooltip = self.OnEnter
     self:SetScript('OnShow', self.OnShow)
-    self:SetScript('OnHide', self.OnHide)
-    self:SetScript('OnEnter', self.OnEnter)
-    self:SetScript('OnLeave', self.OnLeave)
+    if self.NATIVE_HOVER then
+        self:HookScript('OnEnter', self.OnNativeEnter)
+        self:HookScript('OnHide', self.OnNativeHide)
+    else
+        self.UpdateTooltip = self.OnEnter
+        self:SetScript('OnHide', self.OnHide)
+        self:SetScript('OnEnter', self.OnEnter)
+        self:SetScript('OnLeave', self.OnLeave)
+    end
     self:SetScript('OnEvent', nil)
 
     for _, opts in Addon:IterateItemPlugins() do
@@ -124,6 +193,9 @@ function ItemBase:Create()
 end
 
 function ItemBase:Free()
+    if self.CachedOverlay then
+        self.CachedOverlay:Hide()
+    end
     self.bag = nil
     self.slot = nil
     self:SetID(0)
@@ -157,8 +229,8 @@ function ItemBase:OnEnter()
         Overlay:SetParent(self)
         Overlay:SetAllPoints(true)
         Overlay:Show()
-    elseif self.hasItem then
-        if ns.IsBank(self.bag) then
+    elseif self.info.id then
+        if ns.IsBank(self.bag) and not ns.BUILD_FOREVER then
             ns.AnchorTooltip(self)
             GameTooltip:SetInventoryItem('player', BankButtonIDToInvSlotID(self.slot))
             GameTooltip:Show()
@@ -168,6 +240,10 @@ function ItemBase:OnEnter()
             GameTooltip:SetInventoryItem('player', self.slot)
             GameTooltip:Show()
             CursorUpdate(self)
+        elseif ns.BUILD_FOREVER then
+            ns.AnchorTooltip(self)
+            GameTooltip:SetBagItem(self.bag, self.slot)
+            GameTooltip:Show()
         else
             ContainerFrameItemButton_OnEnter(self)
         end
@@ -180,9 +256,16 @@ end
 function ItemBase:OnLeave()
     GameTooltip:Hide()
     ResetCursor()
+
+    if ns.BUILD_FOREVER and ClearCursorHoveredItem then
+        ClearCursorHoveredItem()
+    end
 end
 
-function ItemBase:CreateOverlay()
+-- persistent: one overlay for each button that stays over it while the item is cached, so the mouse never reaches the
+-- button's own Blizzard handlers (they would draw the tooltip of the same slot of the *current* character). Otherwise a
+-- single overlay is moved onto the item under the mouse.
+function ItemBase:CreateOverlay(persistent)
     local Overlay = CreateFrame('Button')
     Overlay:RegisterForClicks('anyUp')
     Overlay:Hide()
@@ -205,8 +288,11 @@ function ItemBase:CreateOverlay()
     end
 
     local function OverlayOnLeave(self)
-        self:GetParent():OnLeave()
-        self:Hide()
+        -- not parent:OnLeave(): on a NATIVE_HOVER button that is Blizzard's, and must not run from our script
+        ItemBase.OnLeave(self:GetParent())
+        if not persistent then
+            self:Hide()
+        end
     end
 
     local function OverlayOnHide(self)
@@ -223,18 +309,52 @@ function ItemBase:CreateOverlay()
     end
 
     Overlay.UpdateTooltip = OverlayOnEnter
-    Overlay:SetScript('OnShow', OverlayOnEnter)
+    if not persistent then
+        Overlay:SetScript('OnShow', OverlayOnEnter)
+    end
     Overlay:SetScript('OnHide', OverlayOnHide)
     Overlay:SetScript('OnEnter', OverlayOnEnter)
     Overlay:SetScript('OnLeave', OverlayOnLeave)
     Overlay:SetScript('OnClick', OverlayOnClick)
 
-    ItemBase.Overlay = Overlay
+    if persistent then
+        self.CachedOverlay = Overlay
+    else
+        ItemBase.Overlay = Overlay
+    end
     return Overlay
+end
+
+-- NATIVE_HOVER buttons: cover a cached item (another character's, or the bank away from the bank) with its own overlay
+function ItemBase:UpdateCachedOverlay()
+    if not self.NATIVE_HOVER then
+        return
+    end
+    if self:IsCached() then
+        local Overlay = self.CachedOverlay or self:CreateOverlay(true)
+        Overlay:SetParent(self)
+        Overlay:SetAllPoints(self)
+        Overlay:SetFrameLevel(self:GetFrameLevel() + 5)
+        Overlay:Show()
+    elseif self.CachedOverlay then
+        self.CachedOverlay:Hide()
+    end
+end
+
+-- NATIVE_HOVER: runs after Blizzard's own OnEnter / OnHide for the item
+function ItemBase:OnNativeEnter()
+    self:UpdateBorder()
+end
+
+function ItemBase:OnNativeHide()
+    if self:IsNew() then
+        C.NewItems.RemoveNewItem(self.bag, self.slot)
+    end
 end
 
 function ItemBase:Update()
     self:UpdateInfo()
+    self:UpdateCachedOverlay()
     self:UpdateItem()
     self:UpdateSearch()
     self:UpdateLocked()
@@ -250,8 +370,13 @@ end
 
 function ItemBase:UpdateInfo()
     self.info = Cache:GetItemInfo(self.meta.owner, self.bag, self.slot)
-    self.hasItem = self.info.id
-    self.readable = self.info.readable
+    -- Blizzard's own hover code reads these two fields of the button (HasItem / IsReadable), so a button whose hover is
+    -- native (UI.Item on Forever) must not have them written by us: a field we write is tainted, and whoever reads it
+    -- afterwards runs tainted too. Our own code reads self.info.id instead.
+    if not self.NATIVE_HOVER then
+        self.hasItem = self.info.id
+        self.readable = self.info.readable
+    end
 end
 
 function ItemBase:GetEmptyIcon()
@@ -268,7 +393,7 @@ function ItemBase:UpdateItem()
 end
 
 function ItemBase:UpdateLocked()
-    SetItemButtonDesaturated(self, self.hasItem and (self.info.locked or self.notMatched))
+    SetItemButtonDesaturated(self, self.info.id and (self.info.locked or self.notMatched))
 end
 
 function ItemBase:UpdateBorder()
@@ -409,7 +534,7 @@ local IsQuestItem = ns.memorize(function(link)
 end)
 
 function ItemBase:IsQuestItem()
-    if not self.hasItem then
+    if not self.info.id then
         return
     end
 
@@ -423,7 +548,7 @@ function ItemBase:IsQuestItem()
 end
 
 function ItemBase:IsQuestStarter()
-    if not self.hasItem then
+    if not self.info.id then
         return
     end
     if self:IsCached() or not self.meta:IsContainer() then
@@ -440,7 +565,7 @@ function ItemBase:IsMatched()
     if self.meta:IsGlobalSearch() then
         return true
     end
-    if not self.hasItem then
+    if not self.info.id then
         return true
     end
     local search = Addon:GetSearch()
@@ -451,7 +576,7 @@ function ItemBase:IsMatched()
 end
 
 function ItemBase:IsJunk()
-    if not self.hasItem then
+    if not self.info.id then
         return
     end
     return LibJunk:IsJunk(self.info.id)

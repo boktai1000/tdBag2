@@ -18,6 +18,6 @@ function Lib:IsJunk(itemId)
             return isJunk
         end
     end
-    local _, _, quality, _, _, _, _, _, _, _, price = GetItemInfo(itemId)
-    return quality == LE_ITEM_QUALITY_POOR and price and price > 0
+    local _, _, quality, _, _, _, _, _, _, _, price = (C_Item and C_Item.GetItemInfo or GetItemInfo)(itemId)
+    return quality == (LE_ITEM_QUALITY_POOR or Enum.ItemQuality.Poor) and price and price > 0
 end

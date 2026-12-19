@@ -29,7 +29,6 @@ local GetNormalizedRealmName = GetNormalizedRealmName
 local GetRealmName = GetRealmName
 
 ---- UI
-local GameTooltip = GameTooltip
 
 ---- G
 local MAX_GUILDBANK_TABS = MAX_GUILDBANK_TABS
@@ -38,7 +37,7 @@ local BACKPACK_CONTAINER = Enum.BagIndex.Backpack
 local BANK_CONTAINER = Enum.BagIndex.Bank
 local KEYRING_CONTAINER = Enum.BagIndex.Keyring
 local NUM_BAG_SLOTS = NUM_TOTAL_EQUIPPED_BAG_SLOTS or Constants.InventoryConstants.NumBagSlots
-local NUM_BANKBAGSLOTS = Constants.InventoryConstants.NumBankBagSlots
+local NUM_BANKBAGSLOTS = Constants.InventoryConstants.NumBankBagSlots or 0
 local EQUIP_CONTAINER = 'equip'
 local MAIL_CONTAINER = 'mail'
 local COD_CONTAINER = 'cod'
@@ -50,14 +49,54 @@ local ns = select(2, ...)
 
 local BUILD = tonumber(GetBuildInfo():match('^(%d+)%.')) or 0
 
+-- WoW: Forever (game type "Camelot", Interface 16001) reports a 1.x build number like Classic Era, but it runs the
+-- Mainline UI code (ItemButton, C_Container, tabbed bank, reagent bag slot, ...). Detect it by project id first.
+ns.BUILD_FOREVER = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT) or
+                       (BUILD == 1 and Enum.BagIndex.CharacterBankTab_1 ~= nil and Enum.BagIndex.ReagentBag ~= nil)
+if ns.BUILD_FOREVER then
+    BUILD = 11 -- behave like the Mainline code family, individual features are overridden below
+end
+
+-- WoW Forever: every call into the shared GameTooltip from addon code (SetOwner, SetText, Hide, ...) makes Blizzard's own
+-- tooltip scripts run synchronously under our taint, and they write fields of the shared tooltip
+-- (SharedTooltip_ClearInsertedFrames: GameTooltip.insertedFrames). Blizzard's bag handlers read those fields when an item
+-- is used, and the game then refuses the protected UseContainerItem() in combat. So everything tdBag2 draws itself goes
+-- to a tooltip frame of its own; the tooltip of an item in the bags stays Blizzard's (see UI/Item).
+if ns.BUILD_FOREVER then
+    ns.GameTooltip = CreateFrame('GameTooltip', 'tdBag2Tooltip', UIParent, 'GameTooltipTemplate')
+else
+    ns.GameTooltip = GameTooltip
+end
+local GameTooltip = ns.GameTooltip
+
 ns.BUILD_VANILLA = BUILD == 1
 ns.BUILD_MAINLINE = BUILD >= 11
 
 ns.FEATURE_GUILDBANK = BUILD >= 2
 ns.FEATURE_CURRENCY = BUILD >= 3
 ns.FEATURE_RUNE = BUILD == 1
-ns.FEATURE_RANGED_WEAPON = BUILD < 5
+ns.FEATURE_RANGED_WEAPON = BUILD < 5 or ns.BUILD_FOREVER
 ns.FEATURE_KEYRING = BUILD >= 2 and BUILD < 5
+
+if ns.BUILD_FOREVER then
+    -- Forever only shows a keyring when the client says so (same switch Blizzard's own bag code uses)
+    local ok, show = pcall(function()
+        return C_ActionBar and C_ActionBar.ShouldShowKeyring and C_ActionBar.ShouldShowKeyring()
+    end)
+    ns.FEATURE_KEYRING = ok and show and true or false
+
+    -- Forever's bank is made of "character bank tabs": tab 1 is the base bank (48 slots), tabs 2..N are the purchasable
+    -- bank bag slots. The bag items themselves live in the pseudo container Enum.BagIndex.Characterbanktab, slot = tab.
+    BANK_CONTAINER = Enum.BagIndex.CharacterBankTab_1
+    local numTabs = 0
+    while Enum.BagIndex['CharacterBankTab_' .. (numTabs + 1)] do
+        numTabs = numTabs + 1
+    end
+    NUM_BANKBAGSLOTS = numTabs - 1
+    ns.BANK_BAG_LOCATION = Enum.BagIndex.Characterbanktab
+    ns.BANK_TYPE = Enum.BankType and Enum.BankType.Character
+end
+ns.BANK_CONTAINER = BANK_CONTAINER
 
 ns.VERSION = tonumber((C.AddOns.GetAddOnMetadata('tdBag2', 'Version'):gsub('(%d+)%.?', function(x)
     return format('%02d', tonumber(x))
@@ -211,15 +250,21 @@ do
         touch(i, BAG_ID.BAG)
     end
 
-    for i = 1, NUM_BANKBAGSLOTS do
-        touch(i + NUM_BAG_SLOTS, BAG_ID.BANK)
+    if ns.BUILD_FOREVER then
+        for i = 1, NUM_BANKBAGSLOTS do
+            tinsert(BAGS[BAG_ID.BANK], BANK_CONTAINER + i)
+        end
+    else
+        for i = 1, NUM_BANKBAGSLOTS do
+            touch(i + NUM_BAG_SLOTS, BAG_ID.BANK)
+        end
     end
 
     if ns.FEATURE_KEYRING then
         tinsert(BAGS[BAG_ID.BAG], KEYRING_CONTAINER)
     end
 
-    if Constants.InventoryConstants.NumReagentBagSlots then
+    if Constants.InventoryConstants.NumReagentBagSlots and Enum.BagIndex.Reagentbank then
         tinsert(BAGS[BAG_ID.BANK], Enum.BagIndex.Reagentbank)
     end
 
@@ -412,7 +457,7 @@ ns.PROFILE = {
                 column = 12,
                 reverseBag = false,
                 reverseSlot = false,
-                managed = true,
+                managed = not ns.BUILD_FOREVER,
                 bagFrame = true,
                 tokenFrame = true,
                 pluginButtons = true,
@@ -427,7 +472,7 @@ ns.PROFILE = {
                 window = {point = 'TOPLEFT', x = 50, y = -100},
                 column = 12,
                 reverseSlot = false,
-                managed = true,
+                managed = not ns.BUILD_FOREVER,
                 scale = 1,
                 iconCharacter = false,
             },
@@ -435,7 +480,7 @@ ns.PROFILE = {
                 window = {point = 'TOPLEFT', x = 50, y = -100},
                 column = 6,
                 reverseSlot = false,
-                managed = true,
+                managed = not ns.BUILD_FOREVER,
                 scale = 1,
                 iconCharacter = true,
                 tdInspect = true,
@@ -445,7 +490,7 @@ ns.PROFILE = {
                 window = {point = 'CENTER', x = 0, y = 0},
                 column = 16,
                 reverseSlot = false,
-                managed = true,
+                managed = not ns.BUILD_FOREVER,
                 scale = 1,
             },
         },
@@ -535,6 +580,14 @@ else
     familyColor(256, 'colorKeyring', L['Keyring Color'], {r = 1, g = 0.67, b = 0.95})
 end
 
+-- The reagent bag (WoW Forever, Mainline) holds reagents only, but its item reports no bag family of its own, so its
+-- slots looked like any other bag's. A family of our own (negative, like the equipment frame's -4, so it can never be
+-- a real item family) colours its empty slots and, with "Bag break type: By type", starts it on a row of its own.
+if Enum.BagIndex.ReagentBag then
+    ns.REAGENT_BAG_FAMILY = -5
+    familyColor(ns.REAGENT_BAG_FAMILY, 'colorReagent', L['Reagent Bag Color'], {r = 0.3, g = 0.85, b = 0.75})
+end
+
 function ns.memorize(func)
     local cache = {}
     return function(arg1, ...)
@@ -588,7 +641,38 @@ function ns.IsBaseBag(bag)
 end
 
 function ns.IsCustomBag(bag)
+    if ns.BUILD_FOREVER then
+        -- on Forever the base bank is also a positive container id
+        return ns.IsContainerBag(bag) and bag > BACKPACK_CONTAINER and not ns.IsBank(bag)
+    end
     return ns.IsContainerBag(bag) and bag > BACKPACK_CONTAINER
+end
+
+-- Forever: bank bag slot index (2..N) of a bank bag container, nil for anything else
+function ns.GetBankTabIndex(bag)
+    if ns.BUILD_FOREVER and ns.IsInBank(bag) and not ns.IsBank(bag) then
+        return bag - BANK_CONTAINER + 1
+    end
+end
+
+-- Forever: ids of the bank tabs the character has bought
+function ns.GetPurchasedBankTabs()
+    local set = {}
+    if ns.BUILD_FOREVER and C_Bank and C_Bank.FetchPurchasedBankTabIDs and ns.BANK_TYPE then
+        local ids = C_Bank.FetchPurchasedBankTabIDs(ns.BANK_TYPE)
+        for _, id in ipairs(ids or {}) do
+            set[id] = true
+        end
+    end
+    return set
+end
+
+-- Forever: interaction types that open the (character) bank
+function ns.IsBankInteraction(id)
+    if id == 8 then
+        return true
+    end
+    return ns.BUILD_FOREVER and Enum.PlayerInteractionType and id == Enum.PlayerInteractionType.CharacterBanker
 end
 
 function ns.IsReagentBank(bag)
@@ -613,6 +697,10 @@ end
 
 function ns.IsSelf(owner)
     return not owner or owner == ns.PLAYER
+end
+
+function ns.HideTooltip()
+    GameTooltip:Hide()
 end
 
 function ns.AnchorTooltip(frame)
@@ -675,9 +763,24 @@ function ns.PlayToggleSound(flag)
     return PlaySound(flag and 856 or 857)
 end
 
+-- Name of an owner as it is shown to the player.
+-- WoW Forever characters have a first name and a surname, and UnitFullName returns them in the slots Classic uses for
+-- name and realm, so an owner is keyed "First-Surname". That is fine as a key, but the game writes "First Surname".
+function ns.GetDisplayName(name)
+    name = Ambiguate(name, 'none')
+    if ns.BUILD_FOREVER and not name:find('^@') then
+        local consts = Constants and Constants.CharacterNameSeparatorConsts
+        local separator = consts and consts.CHARACTERNAME_SURNAME_SEPARATOR or ' '
+        name = name:gsub('-', function()
+            return separator
+        end, 1)
+    end
+    return name
+end
+
 function ns.GetOwnerColoredName(owner)
     local color = RAID_CLASS_COLORS[owner.class or 'PRIEST']
-    return format('|cff%02x%02x%02x%s|r', color.r * 0xFF, color.g * 0xFF, color.b * 0xFF, Ambiguate(owner.name, 'none'))
+    return format('|cff%02x%02x%02x%s|r', color.r * 0xFF, color.g * 0xFF, color.b * 0xFF, ns.GetDisplayName(owner.name))
 end
 
 function ns.LeftButtonTip(text)
@@ -768,5 +871,14 @@ function ns.safeipairs(t)
 end
 
 local LibShowUIPanel = LibStub('LibShowUIPanel-1.0')
-ns.ShowUIPanel = LibShowUIPanel.ShowUIPanel
-ns.HideUIPanel = LibShowUIPanel.HideUIPanel
+-- Another addon may have registered an incomplete copy of this library first (see LibShowUIPanel-1.0), never leave these nil
+ns.ShowUIPanel = LibShowUIPanel.ShowUIPanel or LibShowUIPanel.Show or function(frame)
+    if frame then
+        frame:Show()
+    end
+end
+ns.HideUIPanel = LibShowUIPanel.HideUIPanel or LibShowUIPanel.Hide or function(frame)
+    if frame then
+        frame:Hide()
+    end
+end

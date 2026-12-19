@@ -3,7 +3,7 @@
 -- @Link   : https://dengsir.github.io
 -- @Date   : 6/15/2021, 11:20:01 PM
 --
-local MAJOR, MINOR = 'LibShowUIPanel-1.0', 7
+local MAJOR, MINOR = 'LibShowUIPanel-1.0', 9
 
 ---@class LibShowUIPanel-1.0
 local Lib, oldminor = LibStub:NewLibrary(MAJOR, MINOR)
@@ -162,7 +162,12 @@ if not Delegate then
         return false
     end
 
-    if not Lib.OnUpdateUIPanelPositions then
+    -- WoW Forever: its panel manager is stricter about addons (no UI panel changes in combat), and replacing a Blizzard
+    -- global such as CloseSpecialWindows taints everything that calls it. Frames that are not managed by Blizzard are
+    -- closed through UISpecialFrames anyway, so leave those globals alone there.
+    local FOREVER = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
+
+    if not Lib.OnUpdateUIPanelPositions and not FOREVER then
         hooksecurefunc('UpdateUIPanelPositions', function()
             return C_Timer.After(0, Lib.OnUpdateUIPanelPositions)
         end)
@@ -172,7 +177,7 @@ if not Delegate then
         return Lib.NoDelegate:AdjuestPosition()
     end
 
-    if not Lib.CloseSpecialWindows then
+    if not Lib.CloseSpecialWindows and not FOREVER then
         local orig_CloseSpecialWindows = CloseSpecialWindows
 
         _G.CloseSpecialWindows = function()
@@ -232,19 +237,20 @@ function Lib.Toggle(frame)
     end
 end
 
-if not oldminor or oldminor < 6 then
-    -- 可长期持有的API
-    function Lib.ShowUIPanel(frame, force)
-        return Lib.Show(frame, force)
-    end
+-- 可长期持有的API
+-- Always (re)define these. They used to be defined only when upgrading from a copy older than minor 6, assuming that
+-- older copy had defined them. ShestakUI Forever ships a minor 6 copy that returns early on WoW Forever (it cannot find
+-- the UIPanel delegate) and defines nothing, so after the upgrade ShowUIPanel / HideUIPanel were nil.
+function Lib.ShowUIPanel(frame, force)
+    return Lib.Show(frame, force)
+end
 
-    function Lib.HideUIPanel(frame, skipSetPoint)
-        return Lib.Hide(frame, skipSetPoint)
-    end
+function Lib.HideUIPanel(frame, skipSetPoint)
+    return Lib.Hide(frame, skipSetPoint)
+end
 
-    function Lib.ToggleFrame(frame)
-        return Lib.Toggle(frame)
-    end
+function Lib.ToggleFrame(frame)
+    return Lib.Toggle(frame)
 end
 
 ---- hooks

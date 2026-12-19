@@ -18,10 +18,10 @@ local MoneyFrame_UpdateMoney = MoneyFrame_UpdateMoney
 local WORLD_QUEST_REWARD_FILTERS_GOLD = WORLD_QUEST_REWARD_FILTERS_GOLD
 
 ---- UI
-local GameTooltip = GameTooltip
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 local Cache = ns.Cache
 

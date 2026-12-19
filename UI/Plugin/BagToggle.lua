@@ -12,13 +12,13 @@ local IsAltKeyDown = IsAltKeyDown
 local IsControlKeyDown = IsControlKeyDown
 
 ---- UI
-local GameTooltip = GameTooltip
 
 ---- G
 local BAGSLOTTEXT = BAGSLOTTEXT
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 local Addon = ns.Addon
 local BAG_ID = ns.BAG_ID

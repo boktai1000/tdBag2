@@ -77,7 +77,7 @@ local function CanShowItemLevel(item)
     if not profile.showItemLevel then
         return false
     end
-    if not item.hasItem then
+    if not item.info.id then
         return false
     end
     if not IsEquippableItem(item.info.id) then
@@ -88,7 +88,7 @@ local function CanShowItemLevel(item)
 end
 
 local function CanShowInfo(item)
-    if not item.hasItem then
+    if not item.info.id then
         return false
     end
     if not item.meta:IsBag() then

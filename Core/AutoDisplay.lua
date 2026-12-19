@@ -26,10 +26,16 @@ function AutoDisplay:OnInitialize()
     self:SecureHook('CloseBackpack', 'HideBag')
 
     self:RawHook('OpenBag', function(bag)
-        return Addon:ShowFrame(ns.GetBagId(bag), true)
+        local bagId = ns.GetBagId(bag)
+        if bagId then
+            return Addon:ShowFrame(bagId, true)
+        end
     end, true)
     self:RawHook('ToggleBag', function(bag)
-        return Addon:ToggleFrame(ns.GetBagId(bag), true)
+        local bagId = ns.GetBagId(bag)
+        if bagId then
+            return Addon:ToggleFrame(bagId, true)
+        end
     end, true)
 
     self:RawHook('OpenAllBags', true)
@@ -37,6 +43,9 @@ function AutoDisplay:OnInitialize()
 
     self:RegisterFrame('Trade', 1)
     self:RegisterFrame('Bank', 8)
+    if ns.BUILD_FOREVER and Enum.PlayerInteractionType and Enum.PlayerInteractionType.CharacterBanker then
+        self:RegisterFrame('Bank', Enum.PlayerInteractionType.CharacterBanker)
+    end
     self:RegisterFrame('Auction', 21)
     self:RegisterFrame('GuildBank', 10)
     self:RegisterFrame('Mail', 17)
@@ -46,7 +55,10 @@ function AutoDisplay:OnInitialize()
 
     self:RegisterDisplayEvent('Craft', 'TRADE_SKILL_SHOW', 'TRADE_SKILL_CLOSE')
     -- @non-retail@
-    self:RegisterDisplayEvent('Craft', 'CRAFT_SHOW', 'CRAFT_CLOSE')
+    -- the old Craft window (and its events) is gone on WoW Forever, registering an unknown event is an error
+    if not C_EventUtils or not C_EventUtils.IsEventValid or C_EventUtils.IsEventValid('CRAFT_SHOW') then
+        self:RegisterDisplayEvent('Craft', 'CRAFT_SHOW', 'CRAFT_CLOSE')
+    end
     -- @end-non-retail@
 
     self:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW')
@@ -86,8 +98,11 @@ function AutoDisplay:RegisterFrame(key, id)
     self.hideKeys[id] = 'close' .. key
 
     if LibClass:IsWidget(id) then
-        self:HookScript(id, 'OnShow', 'ShowEvent')
-        self:HookScript(id, 'OnHide', 'HideEvent')
+        -- Must be a secure (post) hook. AceHook's plain HookScript wraps the frame's script and runs our handler first,
+        -- then tail calls Blizzard's own OnShow/OnHide: that code then runs tainted by tdBag2 (e.g. CharacterFrame's
+        -- OnShow reading secret health values, or the UI panel manager continuing to reposition the action bars).
+        self:SecureHookScript(id, 'OnShow', 'ShowEvent')
+        self:SecureHookScript(id, 'OnHide', 'HideEvent')
     end
 end
 

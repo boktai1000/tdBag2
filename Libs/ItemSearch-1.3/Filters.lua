@@ -166,7 +166,7 @@ if LE_EXPANSION_LEVEL_CURRENT > 0 then
 		end
 	}
 
-	for i = 0, NUM_LE_EXPANSION_LEVELS do
+	for i = 0, NUM_LE_EXPANSION_LEVELS or 0 do
 		Lib.Filters.expansion.keywords[i] = Parser:Clean(_G['EXPANSION_NAME' .. i])
 	end
 end

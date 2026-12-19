@@ -11,12 +11,12 @@ local C = LibStub('C_Everywhere')
 local IsShiftKeyDown = IsShiftKeyDown
 local CreateTextureMarkup = CreateTextureMarkup
 
-local GameTooltip = GameTooltip
 
 local Constants = Constants
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 local Counter = ns.Counter
 
@@ -25,7 +25,7 @@ local Token = ns.Addon:NewClass('UI.Token', 'Frame.tdBag2TokenTemplate')
 
 function Token:Constructor()
     self:SetScript('OnEnter', self.OnEnter)
-    self:SetScript('OnLeave', GameTooltip_Hide)
+    self:SetScript('OnLeave', ns.HideTooltip)
     self:SetMouseClickEnabled(false)
 end
 

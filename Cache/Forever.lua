@@ -220,6 +220,17 @@ function Forever:SetupEvents()
     self:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW')
     self:RegisterEvent('PLAYER_INTERACTION_MANAGER_FRAME_HIDE')
     self:RegisterEvent('PLAYER_EQUIPMENT_CHANGED')
+
+    if ns.BUILD_FOREVER then
+        self:RegisterEvent('BAG_UPDATE_DELAYED')
+    end
+end
+
+-- Forever: keep the bank cache fresh while the bank is open (the client may drop the data once it is closed)
+function Forever:BAG_UPDATE_DELAYED()
+    if self.atBank then
+        self:SaveBank()
+    end
 end
 
 function Forever:UpdateData()
@@ -236,12 +247,26 @@ end
 
 ---- Events
 
+function Forever:SaveBank()
+    for _, bag in ipairs(BANKS) do
+        self:SaveBag(bag)
+    end
+    if ns.BUILD_FOREVER then
+        self:SaveBankBagItems()
+    end
+end
+
 function Forever:PLAYER_INTERACTION_MANAGER_FRAME_SHOW(_, id)
     if id == 17 then
         self.atMail = true
         self:SendMessage('MAIL_OPENED')
-    elseif id == 8 then
+    elseif ns.IsBankInteraction(id) then
         self.atBank = true
+        if ns.BUILD_FOREVER then
+            ns.Spawned(function()
+                Forever:SaveBank()
+            end)()
+        end
         self.Cacher:RemoveCache(ns.REALM, ns.PLAYER)
         self:SendMessage('BANK_OPENED')
     elseif id == 10 and ns.FEATURE_GUILDBANK then
@@ -258,10 +283,14 @@ function Forever:PLAYER_INTERACTION_MANAGER_FRAME_HIDE(_, id)
             self.atMail = nil
         end
         self:SendMessage('MAIL_CLOSED')
-    elseif id == 8 then
+    elseif ns.IsBankInteraction(id) then
         if self.atBank then
-            for _, bag in ipairs(BANKS) do
-                self:SaveBag(bag)
+            -- on Forever the bank is also kept up to date while it is open (see BAG_UPDATE), saving again here is
+            -- harmless but must not wipe the cache when the client already dropped the bank data
+            if not ns.BUILD_FOREVER then
+                for _, bag in ipairs(BANKS) do
+                    self:SaveBag(bag)
+                end
             end
             self.Cacher:RemoveCache(ns.REALM, ns.PLAYER)
             self.atBank = nil
@@ -280,7 +309,23 @@ end
 function Forever:BAG_UPDATE(_, bag)
     if bag <= NUM_BAG_SLOTS then
         self:SaveBag(bag)
+    elseif ns.BUILD_FOREVER and self.atBank and ns.IsInBank(bag) then
+        self:SaveBag(bag)
+        self:SaveBankBagItems()
     end
+end
+
+-- Forever: the items sitting in the bank bag slots (tab 2..N) are not inventory items, keep a copy of their links
+function Forever:SaveBankBagItems()
+    local items = {}
+    for _, bag in ipairs(BANKS) do
+        local tab = ns.GetBankTabIndex(bag)
+        if tab then
+            local link = C.Container.GetContainerItemLink(ns.BANK_BAG_LOCATION, tab)
+            items[tab] = self:ParseItem(link, 1)
+        end
+    end
+    self.player.bankBags = items
 end
 
 Forever.BAG_CLOSED = ns.Spawned(Forever.BAG_UPDATE)
@@ -461,6 +506,17 @@ function Forever:GetBagInfo(realm, name, bag)
         data.title = L['Mail']
     elseif bag == ns.COD_CONTAINER then
         data.title = L['COD']
+    end
+
+    if ns.BUILD_FOREVER and ns.GetBankTabIndex(bag) then
+        local itemData = self:FindData(realm, name, 'bankBags', ns.GetBankTabIndex(bag))
+        if itemData then
+            local link = strsplit(';', itemData)
+            data.id = tonumber(link:match('^(%d+)'))
+            data.icon = C.Item.GetItemIconByID(data.id)
+            local _, itemLink = C.Item.GetItemInfo('item:' .. link)
+            data.link = itemLink or ('item:' .. link)
+        end
     end
 
     if bagData then

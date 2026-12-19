@@ -5,10 +5,10 @@
 --
 local CreateFrame = CreateFrame
 
-local GameTooltip = GameTooltip
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 
 ---@class UI.EquipBagToggle: Object, Button, tdBag2EquipBagToggleFrameTemplate
 local EquipBagToggle = ns.Addon:NewClass('UI.EquipBagToggle', 'Button')
@@ -23,7 +23,7 @@ function EquipBagToggle:Constructor(_, meta, bagId)
 
     self:SetScript('OnClick', self.OnClick)
     self:SetScript('OnEnter', self.OnEnter)
-    self:SetScript('OnLeave', GameTooltip_Hide)
+    self:SetScript('OnLeave', ns.HideTooltip)
 end
 
 function EquipBagToggle:Create(parent, meta, bagId)

@@ -4,7 +4,7 @@
 -- @Date   : 10/17/2019, 6:42:42 PM
 --
 ---- WOW
-local CloseBankFrame = CloseBankFrame
+local CloseBankFrame = CloseBankFrame or (C_Bank and C_Bank.CloseBankFrame)
 
 ---@type ns
 local ns = select(2, ...)

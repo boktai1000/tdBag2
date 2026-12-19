@@ -70,7 +70,7 @@ end
 
 function TitleFrame:Update()
     local name = Cache:GetOwnerInfo(self.meta.owner).name
-    local title = name and format(self.meta.title, Ambiguate(name, 'none')) or self.meta.title
+    local title = name and format(self.meta.title, ns.GetDisplayName(name)) or self.meta.title
     if self.meta.sets.textOffline and self.meta:IsCached() and not self.meta:IsGlobalSearch() then
         title = title .. ' ' .. L['|cffff2020(Offline)|r']
     end

@@ -20,7 +20,8 @@ local UIParent = UIParent
 
 ---- G
 local MAX_CONTAINER_ITEMS = MAX_CONTAINER_ITEMS or 36
-local MAX_BLIZZARD_ITEMS = NUM_CONTAINER_FRAMES * MAX_CONTAINER_ITEMS
+-- Classic reuses the pre-made ContainerFrame%dItem%d buttons; the Mainline code family (incl. Forever) has none
+local MAX_BLIZZARD_ITEMS = (NUM_CONTAINER_FRAMES or 0) * MAX_CONTAINER_ITEMS
 
 local DEFAULT_SLOT_COLOR = {r = 1, g = 1, b = 1}
 
@@ -31,12 +32,15 @@ local ItemBase = ns.UI.ItemBase
 ---@class UI.Item: UI.ItemBase, ContainerFrameItemButtonTemplate
 ---@field hasStackSplit boolean
 local Item = ns.Addon:NewClass('UI.Item', ItemBase)
+Item.NATIVE_HOVER = ns.BUILD_FOREVER
 Item.pool = {}
 Item.GenerateName = ns.NameGenerator('tdBag2Item')
 
 function Item:Constructor()
     local name = self:GetName()
-    self.Cooldown = _G[name .. 'Cooldown']
+    if not self.Cooldown then
+        self.Cooldown = _G[name .. 'Cooldown']
+    end
     self.Timeout = _G[name .. 'Stock']
 
     self.NewItemTexture:SetTexture([[Interface\Buttons\UI-ActionButton-Border]])
@@ -47,16 +51,25 @@ function Item:Constructor()
 
     self.BattlepayItemTexture:Hide()
 
-    self.UpdateTooltip = self.OnEnter
     self:SetScript('OnShow', self.OnShow)
-    self:SetScript('OnHide', self.OnHide)
-    self:SetScript('OnEnter', self.OnEnter)
-    self:SetScript('OnLeave', self.OnLeave)
+    if self.NATIVE_HOVER then
+        -- hooks are set in ItemBase:Constructor
+    else
+        self.UpdateTooltip = self.OnEnter
+        self:SetScript('OnHide', self.OnHide)
+        self:SetScript('OnEnter', self.OnEnter)
+        self:SetScript('OnLeave', self.OnLeave)
+    end
     self:SetScript('OnEvent', nil)
 end
 
 local index = 0
 function Item:Create()
+    if self.NATIVE_HOVER then
+        -- never one of Blizzard's own bag buttons here: those are Blizzard's to update and must not get our fields
+        return Item:BindNative(CreateFrame(ns.ITEM_BUTTON_CLASS, Item:GenerateName(), UIParent,
+                                           'ContainerFrameItemButtonTemplate'))
+    end
     if index < MAX_BLIZZARD_ITEMS then
         index = index + 1
 
@@ -83,6 +96,7 @@ end
 
 function Item:Update()
     self:UpdateInfo()
+    self:UpdateCachedOverlay()
     self:UpdateItem()
     self:UpdateSearch()
     self:UpdateLocked()
@@ -140,9 +154,9 @@ end
 
 function Item:UpdateSlotColor()
     local color = DEFAULT_SLOT_COLOR
-    local alpha = self.hasItem and 1 or self.meta.sets.emptyAlpha
+    local alpha = self.info.id and 1 or self.meta.sets.emptyAlpha
 
-    if self.meta.sets.colorSlots and not self.hasItem then
+    if self.meta.sets.colorSlots and not self.info.id then
         local family = self:GetBagFamily()
         local key = ns.BAG_FAMILY_KEYS[family]
         if key then
@@ -157,8 +171,20 @@ function Item:UpdateSlotColor()
 end
 
 function Item:UpdateCooldown()
-    if self.hasItem and not self:IsCached() then
-        ContainerFrame_UpdateCooldown(self.bag, self)
+    if self.info.id and not self:IsCached() then
+        if ContainerFrame_UpdateCooldown then
+            ContainerFrame_UpdateCooldown(self.bag, self)
+        else
+            -- Mainline code family: same thing ContainerFrameItemButtonMixin:UpdateCooldown does, without it
+            -- overwriting self.hasItem (Blizzard reads that field in its hover code)
+            local start, duration, enable = C.Container.GetContainerItemCooldown(self.bag, self.slot)
+            CooldownFrame_Set(self.Cooldown, start, duration, enable)
+            if duration and duration > 0 and enable == 0 then
+                SetItemButtonTextureVertexColor(self, 0.4, 0.4, 0.4)
+            else
+                SetItemButtonTextureVertexColor(self, 1, 1, 1)
+            end
+        end
     else
         self.Cooldown:Hide()
         CooldownFrame_Set(self.Cooldown, 0, 0, 0)

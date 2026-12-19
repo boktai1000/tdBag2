@@ -307,6 +307,19 @@ function Addon:SetupBankHider()
     BankFrame:ClearAllPoints()
     BankFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 0, 0)
     BankFrame:SetSize(1, 1)
+    self:SetBankPanelShown(false)
+end
+
+-- WoW Forever: on every right click on a bag item, at the bank or not, Blizzard's click handler passes
+-- BankFrame:GetActiveBankType() to the protected UseContainerItem(). That reads BankPanel.bankType as long as BankPanel is
+-- flagged as shown, and if the field is tainted the game refuses to use the item ("forbidden from using
+-- UseContainerItem()") until the next /reload. So the panel is only flagged as shown while the bank is open, when
+-- depositing needs the bank type. Its parent is hidden, so none of its own scripts run.
+function Addon:SetBankPanelShown(shown)
+    local panel = ns.BUILD_FOREVER and BankFrame.BankPanel
+    if panel then
+        panel:SetShown(shown)
+    end
 end
 
 function Addon:SetupPluginButtons()

@@ -11,6 +11,7 @@ local C = LibStub('C_Everywhere')
 
 ---- UI
 local BankFrame = BankFrame
+local C_Bank = C_Bank
 
 ---- G
 local BANK_CONTAINER = BANK_CONTAINER
@@ -47,6 +48,12 @@ function Events:OnEnable()
     self:RegisterEvent('PLAYERBANKSLOTS_CHANGED')
     self:RegisterEvent('ITEM_LOCK_CHANGED')
 
+    if ns.BUILD_FOREVER then
+        -- the tabbed bank reports purchases / bag swaps with these instead of PLAYERBANKBAGSLOTS_CHANGED
+        self:RegisterEvent('BANK_TABS_CHANGED', 'UpdateBankBags')
+        self:RegisterEvent('BAG_CONTAINER_UPDATE', 'UpdateBankBags')
+    end
+
     self:RegisterMessage('BANK_OPENED')
     self:RegisterMessage('BANK_CLOSED')
 
@@ -72,7 +79,9 @@ function Events:OnEnable()
     self:RegisterEvent('PLAYER_TRADE_MONEY', 'Fire')
     self:RegisterEvent('SEND_MAIL_COD_CHANGED', 'Fire')
     self:RegisterEvent('SEND_MAIL_MONEY_CHANGED', 'Fire')
-    self:RegisterEvent('PLAYERBANKBAGSLOTS_CHANGED', 'Fire')
+    if not ns.BUILD_FOREVER then
+        self:RegisterEvent('PLAYERBANKBAGSLOTS_CHANGED', 'Fire')
+    end
     self:RegisterEvent('UNIT_PORTRAIT_UPDATE', 'Fire')
 end
 
@@ -115,7 +124,19 @@ function Events:BAG_CLOSED(_, bag)
 end
 Events.BAG_CLOSED = ns.Spawned(Events.BAG_CLOSED)
 
+-- Forever: re-read every bank bag (size, bag item, purchased state)
+function Events:UpdateBankBags()
+    for _, bag in ipairs(ns.GetBags(BAG_ID.BANK)) do
+        self:UpdateBagSize(bag)
+        self:UpdateBag(bag)
+    end
+    self:Fire('PLAYERBANKBAGSLOTS_CHANGED')
+end
+
 function Events:PLAYERBANKSLOTS_CHANGED(_, slot)
+    if ns.BUILD_FOREVER then
+        return self:UpdateBankBags()
+    end
     if slot <= NUM_BANKGENERIC_SLOTS then
         self:BAG_UPDATE(nil, BANK_CONTAINER)
 
@@ -125,8 +146,24 @@ function Events:PLAYERBANKSLOTS_CHANGED(_, slot)
     end
 end
 
+-- Forever: the first bank tab is free, Blizzard's bank frame buys it when it opens. That frame is hidden by us, so do it.
+function Events:PurchaseFreeBankTab()
+    if not ns.BUILD_FOREVER or not ns.BANK_TYPE then
+        return
+    end
+    if C_Bank.FetchNumPurchasedBankTabs(ns.BANK_TYPE) > 0 then
+        return
+    end
+    local tabData = C_Bank.FetchNextPurchasableBankTabData(ns.BANK_TYPE)
+    if tabData and tabData.tabCost == 0 and C_Bank.CanPurchaseBankTab(ns.BANK_TYPE) then
+        C_Bank.PurchaseBankTab(ns.BANK_TYPE)
+    end
+end
+
 function Events:BANK_OPENED()
     BankFrame:Show()
+    Addon:SetBankPanelShown(true)
+    self:PurchaseFreeBankTab()
     self:Fire('BANK_OPENED')
     Addon:ShowFrame(BAG_ID.BANK)
     Addon:SetFrameOwner(BAG_ID.BANK)
@@ -134,13 +171,17 @@ end
 
 function Events:BANK_CLOSED()
     BankFrame:Hide()
+    Addon:SetBankPanelShown(false)
     self:Fire('BANK_CLOSED')
     Addon:HideFrame(BAG_ID.BANK)
 end
 
 function Events:ITEM_LOCK_CHANGED(_, bag, slot)
     if slot then
-        if ns.IsBank(bag) and slot > NUM_BANKGENERIC_SLOTS then
+        if ns.BUILD_FOREVER and bag == ns.BANK_BAG_LOCATION then
+            -- a bank bag (the item in the bank bag slot) was picked up / dropped
+            self:Fire('BAG_LOCK_CHANGED', ns.BANK_CONTAINER + slot - 1)
+        elseif not ns.BUILD_FOREVER and ns.IsBank(bag) and slot > NUM_BANKGENERIC_SLOTS then
             self:Fire('BAG_LOCK_CHANGED', slot - NUM_BANKGENERIC_SLOTS + NUM_BAG_SLOTS)
         else
             self:Fire('ITEM_LOCK_CHANGED', bag, slot)

@@ -12,7 +12,6 @@ local ipairs = ipairs
 local SetPortraitTexture = SetPortraitTexture
 
 ---- UI
-local GameTooltip = GameTooltip
 
 ---- G
 local CHARACTER = CHARACTER
@@ -20,6 +19,7 @@ local DELETE = DELETE
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 local Addon = ns.Addon
 local Cache = ns.Cache
@@ -98,11 +98,22 @@ function OwnerSelector:UpdateIcon()
         self.portrait:SetTexCoord(0, 1, 0, 1)
     else
         local ownerInfo = Cache:GetOwnerInfo(self.meta.owner)
-        if ownerInfo.race then
-            local gender = ownerInfo.gender == 3 and 'FEMALE' or 'MALE'
-            local race = ownerInfo.race:upper()
-            local coords = ns.RACE_ICON_TCOORDS[race .. '_' .. gender]
+        local raceAtlas
+        if ns.BUILD_FOREVER and ownerInfo.race and GetRaceAtlas then
+            -- Forever has races (Skyborne, ...) the old race icon sheet knows nothing about, use atlases when there is one
+            local atlas = GetRaceAtlas(ownerInfo.race, ownerInfo.gender == 3 and 'female' or 'male')
+            if atlas and C_Texture.GetAtlasInfo(atlas) then
+                raceAtlas = atlas
+            end
+        end
 
+        local gender = ownerInfo.gender == 3 and 'FEMALE' or 'MALE'
+        local coords = ownerInfo.race and ns.RACE_ICON_TCOORDS[ownerInfo.race:upper() .. '_' .. gender]
+
+        if raceAtlas then
+            self.portrait:SetAtlas(raceAtlas)
+            self.portrait:SetTexCoord(0, 1, 0, 1)
+        elseif coords and not ns.BUILD_FOREVER then
             self.portrait:SetTexture([[Interface\Glues\CharacterCreate\UI-CharacterCreate-Races]])
             self.portrait:SetTexCoord(unpack(coords))
         elseif ownerInfo.faction == 'Alliance' then

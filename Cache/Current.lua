@@ -9,16 +9,18 @@ local select = select
 local C = LibStub('C_Everywhere')
 
 ---- WOW
-local GetBankSlotCost = GetBankSlotCost
+local GetBankSlotCost = GetBankSlotCost or nop
 local GetInventoryItemID = GetInventoryItemID
 local GetInventoryItemLink = GetInventoryItemLink
 local GetInventoryItemQuality = GetInventoryItemQuality
 local GetInventoryItemTexture = GetInventoryItemTexture
 local GetCursorMoney = GetCursorMoney
 local GetMoney = GetMoney
-local GetNumBankSlots = GetNumBankSlots
+local GetNumBankSlots = GetNumBankSlots or nop
 local GetPlayerTradeMoney = GetPlayerTradeMoney
-local HasKey = HasKey
+local HasKey = HasKey or function()
+    return false
+end
 local UnitClassBase = UnitClassBase
 local UnitFactionGroup = UnitFactionGroup
 local UnitRace = UnitRace
@@ -57,7 +59,19 @@ function Current:GetBagInfo(bag)
         data.free, data.family = C.Container.GetContainerNumFreeSlots(bag)
         data.count = C.Container.GetContainerNumSlots(bag)
 
-        if ns.IsCustomBag(bag) then
+        if ns.GetBankTabIndex(bag) then
+            -- WoW Forever: bank bag slot (tab 2..N). The bag item lives in the pseudo container Characterbanktab.
+            local tab = ns.GetBankTabIndex(bag)
+            local info = C.Container.GetContainerItemInfo(ns.BANK_BAG_LOCATION, tab)
+            data.bankTab = tab
+            data.link = C.Container.GetContainerItemLink(ns.BANK_BAG_LOCATION, tab)
+            data.icon = info and info.iconFileID
+            data.owned = ns.GetPurchasedBankTabs()[bag] or false
+            if not data.owned then
+                local tabData = C_Bank.FetchNextPurchasableBankTabData(ns.BANK_TYPE)
+                data.cost = tabData and tabData.tabCost
+            end
+        elseif ns.IsCustomBag(bag) then
             data.slot = ns.BagToSlot(bag)
             data.link = GetInventoryItemLink('player', data.slot)
             data.icon = GetInventoryItemTexture('player', data.slot)
@@ -70,8 +84,13 @@ function Current:GetBagInfo(bag)
             end
         elseif ns.IsKeyring(bag) then
             data.family = KEYRING_FAMILY
-            data.owned = HasKey() or data.count > 0
-            data.free = data.count and data.free and data.count + data.free - 32
+            if ns.BUILD_FOREVER then
+                -- Forever's keyring is a regular container
+                data.owned = (data.count or 0) > 0
+            else
+                data.owned = HasKey() or data.count > 0
+                data.free = data.count and data.free and data.count + data.free - 32
+            end
         else
             data.owned = true
         end

@@ -34,7 +34,11 @@
                 </Texture>
             </Layer>
             <Layer level="ARTWORK">
-                <FontString parentKey="Instructions" justifyH="LEFT" justifyV="MIDDLE" inherits="GameFontDisableSmall" setAllPoints="true">
+                <FontString parentKey="Instructions" justifyH="LEFT" justifyV="MIDDLE" inherits="GameFontDisableSmall">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="16" y="0"/>
+                        <Anchor point="BOTTOMRIGHT" x="-20" y="0"/>
+                    </Anchors>
                     <Color r="0.35" g="0.35" b="0.35"/>
                 </FontString>
             </Layer>
@@ -77,6 +81,10 @@
             </Button>
         </Frames>
         <FontString inherits="GameFontHighlightSmall"/>
+        <!-- keeps typed text clear of the magnifier (left) and the clear button (right).
+             Classic set this from SearchBoxTemplate_OnLoad; WoW Forever moved it into Blizzard's own XML template,
+             so a copied template has to declare it -->
+        <TextInsets left="16" right="20" top="0" bottom="0"/>
         <Scripts>
             <OnLoad function="SearchBoxTemplate_OnLoad"/>
             <OnEditFocusLost function="SearchBoxTemplate_OnEditFocusLost"/>
@@ -153,26 +161,8 @@
             <KeyValue key="fixedWidth" value="24" type="number"/>
             <KeyValue key="fixedHeight" value="100" type="number"/>
         </KeyValues>
-        <Layers>
-            <Layer level="BORDER" textureSubLevel="1">
-                <Texture parentKey="BtnCornerLeft" inherits="UI-Frame-BtnCornerLeft">
-                    <Anchors>
-                        <Anchor point="BOTTOMLEFT" x="-2" y="-1"/>
-                    </Anchors>
-                </Texture>
-                <Texture parentKey="BtnCornerRight" inherits="UI-Frame-BtnCornerRight">
-                    <Anchors>
-                        <Anchor point="BOTTOMRIGHT" x="0" y="-1"/>
-                    </Anchors>
-                </Texture>
-                <Texture parentKey="ButtonBottomBorder" inherits="_UI-Frame-BtnBotTile">
-                    <Anchors>
-                        <Anchor point="BOTTOMLEFT" relativeKey="$parent.BtnCornerLeft" relativePoint="BOTTOMRIGHT" y="3"/>
-                        <Anchor point="BOTTOMRIGHT" relativeKey="$parent.BtnCornerRight" relativePoint="BOTTOMLEFT"/>
-                    </Anchors>
-                </Texture>
-            </Layer>
-        </Layers>
+        <!-- BtnCornerLeft / BtnCornerRight / ButtonBottomBorder are created in ContainerFrame.lua: the virtual textures
+             UI-Frame-BtnCornerLeft/Right do not exist on WoW Forever and inheriting a missing template breaks the file -->
         <Frames>
             <Frame parentKey="BagFrame" hidden="true">
                 <Size x="1" y="26"/>

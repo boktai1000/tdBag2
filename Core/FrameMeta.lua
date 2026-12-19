@@ -121,6 +121,9 @@ function FrameMeta:GetBagFamily(bag)
     if ns.IsKeyring(bag) then
         return ns.KEYRING_FAMILY
     end
+    if ns.REAGENT_BAG_FAMILY and ns.IsReagentBag(bag) then
+        return ns.REAGENT_BAG_FAMILY
+    end
     local info = Cache:GetBagInfo(self.owner, bag)
     return info.link and C.Item.GetItemFamily(info.link) or 0
 end

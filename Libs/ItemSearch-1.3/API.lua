@@ -66,7 +66,7 @@ end
 function Lib:IsQuestItem(id)
 	local _,_,_,_,_,_,_,_,_,_,_,class,_,bind = C.Item.GetItemInfo(id)
 
-	if (class == Enum.ItemClass.Questitem or bind == LE_ITEM_BIND_ON_ACQUIRE) and Lib.Bangs[id] == nil then
+	if (class == Enum.ItemClass.Questitem or bind == (LE_ITEM_BIND_ON_ACQUIRE or Enum.ItemBind.OnAcquire)) and Lib.Bangs[id] == nil then
 		Lib.Bangs[id] = (function()
 			local lines = C.TooltipInfo.GetItemByID(id).lines
 			for i = 2, min(4, #lines) do
@@ -80,7 +80,7 @@ function Lib:IsQuestItem(id)
 	if Lib.Bangs[id] then
 		return true, true
 	else
-		return class == Enum.ItemClass.Questitem or bind == LE_ITEM_BIND_QUEST
+		return class == Enum.ItemClass.Questitem or bind == (LE_ITEM_BIND_QUEST or Enum.ItemBind.Quest)
 	end
 end
 

@@ -10,9 +10,9 @@ local tContains = tContains
 
 ---@type ns
 local ns = select(2, ...)
+local GameTooltip = ns.GameTooltip
 local L = ns.L
 
-local GameTooltip = GameTooltip
 
 local ADD = ADD
 local DELETE = DELETE
@@ -27,7 +27,7 @@ function SearchToggle:Constructor(_, meta)
     self:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     self:SetScript('OnClick', self.OnClick)
     self:SetScript('OnEnter', self.OnEnter)
-    self:SetScript('OnLeave', GameTooltip_Hide)
+    self:SetScript('OnLeave', ns.HideTooltip)
     self:SetScript('OnShow', self.OnShow)
 end
 
