@@ -30,7 +30,10 @@ function ItemReserve:OnEnable()
 end
 
 function ItemReserve:Update()
-    if InCombatLockdown() then
+    -- A button takes over the settings of the style (empty slot texture, border style) when it is created. This module can be
+    -- enabled before they are there: Addon:OnEnable() loads the style's addon, and that makes AceAddon enable our modules right
+    -- away. Addon:OnEnable() calls this again when it is done.
+    if not Addon.borderStyle or InCombatLockdown() then
         return
     end
 

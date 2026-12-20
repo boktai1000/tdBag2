@@ -112,6 +112,11 @@ function Addon:OnEnable()
 
     self:SetupOptionFrame()
     self:SetupPluginButtons()
+
+    -- WoW Forever only, see Core/ItemReserve.lua
+    if ns.ItemReserve then
+        ns.ItemReserve:Update()
+    end
 end
 
 function Addon:OnModuleCreated(module)

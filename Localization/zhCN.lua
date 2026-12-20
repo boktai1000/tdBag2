@@ -123,6 +123,10 @@ L['Engineering Color'] = '工程学材料袋颜色'
 L['Gems Color'] = '宝石袋颜色'
 L['Mining Color'] = '矿石袋颜色'
 L['Empty Slot Brightness'] = '空格亮度'
+L['Empty Slot Texture'] = '空格材质'
+L['By bag style'] = '跟随背包样式'
+L['Show'] = '显示'
+L['Hide'] = '隐藏'
 
 L['Plugin Buttons'] = '扩展按钮'
 

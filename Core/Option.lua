@@ -289,6 +289,11 @@ function Addon:SetupOptionFrame()
                 colorHeader = header(L['Slot Colors']),
                 colorSlots = fullToggle(L['Color Empty Slots by Bag Type']),
                 emptyAlpha = fullRange(L['Empty Slot Brightness'], 0, 1),
+                emptyTexture = drop(L['Empty Slot Texture'], {
+                    {name = L['By bag style'], value = ns.EMPTY_TEXTURE.STYLE}, --
+                    {name = L['Show'], value = ns.EMPTY_TEXTURE.SHOW}, --
+                    {name = L['Hide'], value = ns.EMPTY_TEXTURE.HIDE},
+                }),
                 colors = {
                     type = 'group',
                     inline = true,

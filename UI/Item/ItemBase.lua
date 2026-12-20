@@ -49,6 +49,7 @@ local LibJunk = LibStub('LibJunk-1.0')
 local EXPIRED = GRAY_FONT_COLOR:WrapTextInColorCode(ns.L['Expired'])
 local MINUTE, HOUR, DAY = 60, 3600, ns.SECONDS_OF_DAY
 local KEYRING_FAMILY = ns.KEYRING_FAMILY
+local EMPTY_SLOT_TEXTURE = [[Interface\AddOns\tdBag2\Resource\UI-Backpack-EmptySlot]]
 
 ---@class UI.ItemBase: EventsMixin, Object, Button
 ---@field meta FrameMeta
@@ -383,7 +384,13 @@ function ItemBase:GetEmptyIcon()
     if self.meta:IsEquip() then
         return ns.INV_ICONS[self.slot]
     else
-        return self.EMPTY_SLOT_TEXTURE or [[Interface\AddOns\tdBag2\Resource\UI-Backpack-EmptySlot]]
+        local mode = self.meta.sets.emptyTexture
+        if mode == ns.EMPTY_TEXTURE.HIDE then
+            return [[]]
+        elseif mode == ns.EMPTY_TEXTURE.SHOW then
+            return EMPTY_SLOT_TEXTURE
+        end
+        return self.EMPTY_SLOT_TEXTURE or EMPTY_SLOT_TEXTURE
     end
 end
 

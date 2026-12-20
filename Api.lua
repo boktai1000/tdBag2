@@ -368,6 +368,13 @@ ns.TRADE_BAG_ORDER = { --
     BOTTOM = 'bottom',
 }
 
+-- the picture in empty slots: what the bag style wants (Glass has none), always, or never
+ns.EMPTY_TEXTURE = { --
+    STYLE = 'style',
+    SHOW = 'show',
+    HIDE = 'hide',
+}
+
 ns.BREAK_TYPE = { --
     NONE = 'none',
     TYPE = 'type',
@@ -409,7 +416,13 @@ ns.OPTION_EVENTS = { --
     colorEnchant = 'ITEM_COLOR_UPDATE',
     colorHerb = 'ITEM_COLOR_UPDATE',
     colorKeyring = 'ITEM_COLOR_UPDATE',
+    colorLeather = 'ITEM_COLOR_UPDATE',
+    colorEngineer = 'ITEM_COLOR_UPDATE',
+    colorGems = 'ITEM_COLOR_UPDATE',
+    colorMine = 'ITEM_COLOR_UPDATE',
+    colorReagent = 'ITEM_COLOR_UPDATE',
     emptyAlpha = 'ITEM_COLOR_UPDATE',
+    emptyTexture = 'UPDATE_ALL',
 
     remainLimit = 'REMAIN_LIMIT_CHANGED',
 
@@ -533,6 +546,7 @@ ns.PROFILE = {
         colorSlots = true,
 
         emptyAlpha = 0.9,
+        emptyTexture = ns.EMPTY_TEXTURE.STYLE,
 
         searches = {first = true},
 
