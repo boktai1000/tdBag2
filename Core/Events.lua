@@ -21,6 +21,7 @@ local NUM_BANKGENERIC_SLOTS = NUM_BANKGENERIC_SLOTS
 ---@type ns
 local ns = select(2, ...)
 
+local L = ns.L
 local Addon = ns.Addon
 local BAG_ID = ns.BAG_ID
 
@@ -146,8 +147,9 @@ function Events:PLAYERBANKSLOTS_CHANGED(_, slot)
     end
 end
 
--- Forever: the first bank tab is free, Blizzard's bank frame buys it when it opens. That frame is hidden by us, so do it.
-function Events:PurchaseFreeBankTab()
+-- Forever: the first bank tab is free, Blizzard's bank frame buys it when it opens. That frame is hidden by us, and addons
+-- aren't allowed to buy it, so a new character's bank is empty until the player buys the tab with a click on a bag slot.
+function Events:CheckFreeBankTab()
     if not ns.BUILD_FOREVER or not ns.BANK_TYPE then
         return
     end
@@ -156,17 +158,17 @@ function Events:PurchaseFreeBankTab()
     end
     local tabData = C_Bank.FetchNextPurchasableBankTabData(ns.BANK_TYPE)
     if tabData and tabData.tabCost == 0 and C_Bank.CanPurchaseBankTab(ns.BANK_TYPE) then
-        C_Bank.PurchaseBankTab(ns.BANK_TYPE)
+        print('|cff00fffftdBag2|r: ' .. L.TIP_FREE_BANK_SLOT)
     end
 end
 
 function Events:BANK_OPENED()
     BankFrame:Show()
     Addon:SetBankPanelShown(true)
-    self:PurchaseFreeBankTab()
     self:Fire('BANK_OPENED')
     Addon:ShowFrame(BAG_ID.BANK)
     Addon:SetFrameOwner(BAG_ID.BANK)
+    self:CheckFreeBankTab()
 end
 
 function Events:BANK_CLOSED()

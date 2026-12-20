@@ -4,7 +4,7 @@
 ## Notes: Show Zanza Coin icon by quest group
 ## Notes-zhCN: 按任务组显示赞扎硬币角标
 ## Author: Dencer
-## Version: 2.3.19.7
+## Version: 2.3.19.8
 ## Dependencies: tdBag2
 ## X-tdBag2-Plugin: Zanza Coin
 

@@ -9,6 +9,8 @@ local C = LibStub('C_Everywhere')
 
 local CursorCanGoInSlot = CursorCanGoInSlot or (C_PaperDollInfo and C_PaperDollInfo.CursorCanGoInSlot) or function() end
 local CursorHasItem = CursorHasItem
+local CreateFrame = CreateFrame
+local InCombatLockdown = InCombatLockdown
 local IsInventoryItemLocked = IsInventoryItemLocked
 local PickupBagFromSlot = PickupBagFromSlot
 local PlaySound = PlaySound
@@ -86,6 +88,7 @@ function Bag:OnShow()
 end
 
 function Bag:OnEnter()
+    self:UpdatePurchaseButton()
     self:UpdateTooltip()
     Addon:FocusBag(self.bag)
 end
@@ -102,7 +105,8 @@ function Bag:OnClick(button)
     else
         if self:IsPurchasable() then
             if ns.BUILD_FOREVER then
-                StaticPopup_Show('CONFIRM_BUY_BANK_TAB', nil, nil, {bankType = ns.BANK_TYPE})
+                -- only reached when the purchase button couldn't be made yet, see UpdatePurchaseButton
+                UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, .1, .1)
             else
                 BankFrame.nextSlotCost = self.info.cost
                 StaticPopup_Show('CONFIRM_BUY_BANK_SLOT')
@@ -162,6 +166,54 @@ function Bag:Update()
     self:UpdateLock()
     self:UpdateCursor()
     self:UpdateHidden()
+    self:UpdatePurchaseButton()
+end
+
+-- WoW Forever: only Blizzard's own code may buy a bank slot. When we open the purchase dialog, the bank type in it is ours,
+-- and the game refuses the purchase after a click on Yes ("tdBag2 forbidden from using PurchaseBankTab()"). Blizzard has a
+-- button template for addons that opens the dialog the right way, so a slot that can be bought gets such a button on top.
+-- Its OnClick must stay Blizzard's: never set or hook it.
+function Bag:UpdatePurchaseButton()
+    if not ns.BUILD_FOREVER then
+        return
+    end
+    local purchasable = self:IsPurchasable()
+    -- a button made in combat could stay tainted (see ItemReserve.lua), so wait for the next update or mouseover
+    if purchasable and not self.PurchaseButton and not InCombatLockdown() then
+        self.PurchaseButton = self:CreatePurchaseButton()
+    end
+    if self.PurchaseButton then
+        self.PurchaseButton:SetShown(purchasable)
+    end
+end
+
+function Bag:CreatePurchaseButton()
+    local button = CreateFrame('Button', nil, self, 'BankPanelPurchaseButtonScriptTemplate')
+    button:SetAttribute('overrideBankType', ns.BANK_TYPE)
+    button:SetAllPoints(self)
+    -- everything but the left click works as if this button wasn't there
+    button:SetScript('OnEnter', function()
+        self:LockHighlight()
+        self:OnEnter()
+    end)
+    button:SetScript('OnLeave', function()
+        self:UnlockHighlight()
+        self:OnLeave()
+    end)
+    button:SetScript('OnMouseDown', function()
+        self:SetButtonState('PUSHED')
+    end)
+    button:SetScript('OnMouseUp', function(_, mouseButton)
+        self:SetButtonState('NORMAL')
+        if mouseButton == 'RightButton' and button:IsMouseOver() then
+            self:OnClick(mouseButton)
+        end
+    end)
+    button:SetScript('OnHide', function()
+        self:SetButtonState('NORMAL')
+        self:UnlockHighlight()
+    end)
+    return button
 end
 
 function Bag:UpdateInfo()
