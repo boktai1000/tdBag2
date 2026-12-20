@@ -6,12 +6,16 @@
 ---- LUA
 local ipairs, pairs = ipairs, pairs
 local max = math.max
-local tinsert = table.insert
+local tinsert, tremove = table.insert, table.remove
 local wipe = table.wipe or wipe
 local ripairs = ipairs_reverse
 
 ---- WOW
 local CreateFrame = CreateFrame
+local InCombatLockdown = InCombatLockdown
+
+---- UI
+local UIParent = UIParent
 
 local KEYRING_CONTAINER = Enum.BagIndex.Keyring
 
@@ -24,6 +28,9 @@ local TRADE_BAG_ORDER = ns.TRADE_BAG_ORDER
 ---@class UI.Container: EventsMixin, Object, Frame
 ---@field ContentParent Frame
 local Container = Addon:NewClass('UI.Container', 'Frame')
+
+-- WoW Forever: spare bag frames that were not created in combat, see Core/ItemReserve.lua
+Container.spareBagFrames = {}
 
 Container.GetRealWidth = Container.GetWidth
 Container.GetRealHeight = Container.GetHeight
@@ -245,11 +252,28 @@ function Container:HasBag(bag)
 end
 
 function Container:GetBagFrame(bag)
-    return self.bagFrames[bag] or self:CreateBagFrame(bag)
+    local frame = self.bagFrames[bag]
+    if frame and (not frame.madeInCombat or InCombatLockdown()) then
+        return frame
+    end
+    return self:CreateBagFrame(bag)
 end
 
+-- The parent of a bag's item buttons. On WoW Forever, Blizzard's click handler reads the bag from it (GetID), so it must not
+-- be created in combat either.
 function Container:CreateBagFrame(bag)
-    local frame = CreateFrame('Frame', nil, self.ContentParent or self)
+    local frame
+    if self.meta.class.Item.NATIVE_HOVER then
+        frame = tremove(Container.spareBagFrames)
+        if frame then
+            frame:SetParent(self.ContentParent or self)
+        else
+            frame = CreateFrame('Frame', nil, self.ContentParent or self)
+            frame.madeInCombat = InCombatLockdown() or nil
+        end
+    else
+        frame = CreateFrame('Frame', nil, self.ContentParent or self)
+    end
     if ns.IsContainerBag(bag) then
         frame:SetID(bag)
     else
@@ -257,6 +281,24 @@ function Container:CreateBagFrame(bag)
     end
     self.bagFrames[bag] = frame
     return frame
+end
+
+-- makes sure that at least this many spare bag frames are there. Not in combat.
+function Container:ReserveBagFrames(count)
+    for _ = #Container.spareBagFrames + 1, count do
+        tinsert(Container.spareBagFrames, CreateFrame('Frame', nil, UIParent))
+    end
+end
+
+function Container:HasCombatButtons()
+    for _, buttons in pairs(self.itemButtons) do
+        for _, itemButton in pairs(buttons) do
+            if itemButton.madeInCombat or itemButton:GetParent().madeInCombat then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 function Container:AllocItemButton(bag, slot)

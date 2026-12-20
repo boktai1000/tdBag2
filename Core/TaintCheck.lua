@@ -75,6 +75,13 @@ function TaintCheck:Find()
         for _, key in ipairs(BUTTON_FIELDS) do
             check('button.' .. key, button, key)
         end
+        -- no value is tainted then, the button itself is: see ItemReserve.lua
+        if button.madeInCombat then
+            tinsert(found, 'the button (created in combat)')
+        end
+        if button:GetParent().madeInCombat then
+            tinsert(found, 'the bag frame (created in combat)')
+        end
     end
     return found
 end

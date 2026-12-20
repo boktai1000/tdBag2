@@ -5,6 +5,7 @@
 --
 ---- LUA
 local _G = _G
+local next, pairs = next, pairs
 local floor = math.floor
 local format = string.format
 
@@ -12,6 +13,7 @@ local C = LibStub('C_Everywhere')
 
 ---- WOW
 local CreateFrame = CreateFrame
+local InCombatLockdown = InCombatLockdown
 local C_Engraving = C_Engraving
 
 ---- UI
@@ -34,6 +36,9 @@ local ItemBase = ns.UI.ItemBase
 local Item = ns.Addon:NewClass('UI.Item', ItemBase)
 Item.NATIVE_HOVER = ns.BUILD_FOREVER
 Item.pool = {}
+-- WoW Forever: free buttons that were created in combat, see Core/ItemReserve.lua. They can show and move items, but not use
+-- them, so they are only handed out in combat, and only when there is no other button left.
+Item.combatPool = {}
 Item.GenerateName = ns.NameGenerator('tdBag2Item')
 
 function Item:Constructor()
@@ -67,8 +72,13 @@ local index = 0
 function Item:Create()
     if self.NATIVE_HOVER then
         -- never one of Blizzard's own bag buttons here: those are Blizzard's to update and must not get our fields
-        return Item:BindNative(CreateFrame(ns.ITEM_BUTTON_CLASS, Item:GenerateName(), UIParent,
-                                           'ContainerFrameItemButtonTemplate'))
+        local button = Item:BindNative(CreateFrame(ns.ITEM_BUTTON_CLASS, Item:GenerateName(), UIParent,
+                                                   'ContainerFrameItemButtonTemplate'))
+        if InCombatLockdown() then
+            button.madeInCombat = true
+            button.pool = Item.combatPool -- where ItemBase:Free puts it
+        end
+        return button
     end
     if index < MAX_BLIZZARD_ITEMS then
         index = index + 1
@@ -82,6 +92,27 @@ function Item:Create()
     end
     return Item:Bind(
                CreateFrame(ns.ITEM_BUTTON_CLASS, Item:GenerateName(), UIParent, 'ContainerFrameItemButtonTemplate'))
+end
+
+function Item:Alloc()
+    if self.NATIVE_HOVER and InCombatLockdown() and not next(self.pool) then
+        local button = next(self.combatPool)
+        if button then
+            self.combatPool[button] = nil
+            return button
+        end
+    end
+    return ItemBase.Alloc(self)
+end
+
+-- makes sure that at least this many buttons are free. Not in combat.
+function Item:Reserve(count)
+    for _ in pairs(self.pool) do
+        count = count - 1
+    end
+    for _ = 1, count do
+        self.pool[self:Create()] = true
+    end
 end
 
 function Item:OnHide()
